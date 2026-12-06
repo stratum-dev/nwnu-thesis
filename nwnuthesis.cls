@@ -1,8 +1,9 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%  nwnuthesis.sty
-%  西北师范大学硕士学位论文 —— 样式与格式定义
+%  nwnuthesis.cls
+%  西北师范大学硕士学位论文 —— 文档类
 %
 %  本文件集中收纳论文的：
+%    - 文档类选项与 book 基类
 %    - 宏包加载与页面参数
 %    - 中文字体族与字号命令
 %    - 章、节标题，目录，图表题注格式
@@ -15,7 +16,11 @@
 %  编译方式：XeLaTeX
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \NeedsTeXFormat{LaTeX2e}[1995/12/01]
-\ProvidesPackage{nwnuthesis}[2026/12/05 v1.0 NWNU master thesis style]
+\ProvidesClass{nwnuthesis}[2026/12/06 v1.0 NWNU master thesis class]
+
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{book}}
+\ProcessOptions\relax
+\LoadClass[a4paper,12pt,openany,twoside]{book}
 
 %===========================================================================
 % 1. 宏包加载
@@ -30,7 +35,11 @@
 \RequirePackage{titletoc}                   % 目录格式
 \RequirePackage{fancyhdr}                   % 页眉页脚
 \RequirePackage{iftex}
-\RequirePackage[fontset=windows]{ctex}      % 中文支持（pdfLaTeX: CJK；XeLaTeX: xeCJK）
+\ifPDFTeX
+  \RequirePackage[fontset=windows]{ctex}    % pdfLaTeX：Windows 系统字体
+\else
+  \RequirePackage[fontset=none]{ctex}       % XeLaTeX：字体由 assets/fonts 提供
+\fi
 \RequirePackage{color}                      % 颜色
 \RequirePackage{amsmath}                    % 数学公式
 \RequirePackage{amsthm}                     % 定理环境
@@ -48,13 +57,16 @@
 \RequirePackage{enumitem}                   % 列表格式
 \RequirePackage{calc}                       % 长度运算
 \RequirePackage{etoolbox}                   % 环境钩子
-% 拉丁正文：pdfLaTeX 用 newtxtext，XeLaTeX 用 Times New Roman
+% 拉丁正文：pdfLaTeX 用 newtxtext，XeLaTeX 用 TeX Gyre Termes
 \ifPDFTeX
   \RequirePackage[T1]{fontenc}
   \RequirePackage{newtxtext}
 \else
   \RequirePackage{fontspec}
-  \setmainfont{Times New Roman}
+  \setmainfont[Path=assets/fonts/,
+    BoldFont=timesbd.ttf,
+    ItalicFont=timesi.ttf,
+    BoldItalicFont=timesbi.ttf]{times.ttf}
 \fi
 % newtxmath 与 amsthm 都定义 \openbox，先解除再让 newtxmath 提供 QED 方块
 \let\openbox\relax
@@ -97,7 +109,26 @@
 %===========================================================================
 % 2. 中文字体族与字号
 %===========================================================================
-% ctex 的 fontset=windows 已定义 song/hei/kai/fs/li 字体族
+% 中文字体族：pdfLaTeX 使用 fontset=windows；XeLaTeX 使用 assets/fonts 本机字体
+\ifPDFTeX
+  % ctex fontset=windows 已定义 song/hei/kai/fs/li
+\else
+  \setCJKmainfont[Path=assets/fonts/,FontIndex=0,AutoFakeBold=2.5]{simsun.ttc}
+  \setCJKsansfont[Path=assets/fonts/,AutoFakeBold=2.5]{simhei.ttf}
+  \setCJKmonofont[Path=assets/fonts/]{simfang.ttf}
+  \setCJKfamilyfont{song}[Path=assets/fonts/,FontIndex=0,AutoFakeBold=2.5]{simsun.ttc}
+  \setCJKfamilyfont{hei}[Path=assets/fonts/,AutoFakeBold=2.5]{simhei.ttf}
+  \setCJKfamilyfont{kai}[Path=assets/fonts/,AutoFakeBold=2.5]{simkai.ttf}
+  \setCJKfamilyfont{fs}[Path=assets/fonts/,AutoFakeBold=2.5]{simfang.ttf}
+  \setCJKfamilyfont{li}[Path=assets/fonts/,AutoFakeBold=2.5]{simli.ttf}
+  % 补齐 ctex 在 fontset=none 下未定义的字体命令
+  \providecommand{\songti}{\CJKfamily{song}}
+  \providecommand{\heiti}{\CJKfamily{hei}}
+  \providecommand{\kaishu}{\CJKfamily{kai}}
+  \providecommand{\fangsong}{\CJKfamily{fs}}
+  \providecommand{\lishu}{\CJKfamily{li}}
+\fi
+
 \newcommand{\SongFont}{\CJKfamily{song}}    % 宋体
 \newcommand{\FangSongFont}{\CJKfamily{fs}}  % 仿宋体
 \newcommand{\KaiFont}{\CJKfamily{kai}}      % 楷体
@@ -384,6 +415,29 @@
   \begin{tabular}{@{}#1@{}}#2
 \end{tabular}}
 
+% ---- cleveref：中文交叉引用名称 ----
+\RequirePackage{cleveref}
+\crefname{chapter}{章}{章}
+\crefname{section}{节}{节}
+\crefname{subsection}{小节}{小节}
+\crefname{figure}{图}{图}
+\crefname{table}{表}{表}
+\crefname{equation}{式}{式}
+\crefname{algorithm}{算法}{算法}
+\crefname{theorem}{定理}{定理}
+\crefname{lemma}{引理}{引理}
+\crefname{corollary}{推论}{推论}
+\crefname{definition}{定义}{定义}
+\crefname{proposition}{命题}{命题}
+\crefname{axiom}{公理}{公理}
+\crefname{conjecture}{猜想}{猜想}
+\crefname{example}{例}{例}
+\crefname{remark}{注}{注}
+\crefformat{chapter}{第#2#1#3章}
+\crefformat{section}{第#2#1#3节}
+\crefformat{subsection}{第#2#1#3小节}
+\creflabelformat{equation}{（#1）}
+
 %===========================================================================
 % 8. 页眉、页脚与 matter 命令
 %===========================================================================
@@ -408,7 +462,7 @@
 % 英文摘要
 \fancypagestyle{EnglishAbstractPage}{%
   \fancyhf{}
-  \fancyhead[CO]{\zihao{5}\songti Abstract}
+  \fancyhead[CO]{\zihao{5}\songti\bf Abstract}
   \fancyhead[CE]{\FontSizeFive\songti\nwnu@thesisHeader}
   \fancyfoot[C]{\FontSizeFive\thepage}
   \renewcommand{\headrulewidth}{0.75pt}%
@@ -447,12 +501,14 @@
 }{}
 \newcommand{\englishAbstractTitle}{\bf\sf Abstract}
 \newcommand{\chineseKeywords}[1]{%
+  \hypersetup{pdfkeywords={#1}}%
+  \global\let\@pdfkeywords\@pdfkeywords
   \vspace{\baselineskip}%
   {\HeiFont\FontSizeSmallFour 关键词：} #1}
 \newcommand{\englishKeywords}[1]{%
   \vspace{\baselineskip}%
   \noindent
-  {\FontSizeSmallFour\textbf{~~~~Key Words:}} #1}
+  {\FontSizeSmallFour\textbf{~~~~Keywords:}} #1}
 
 \renewcommand\frontmatter{%
   \if@openright\cleardoublepage\else\clearpage\fi
@@ -478,6 +534,9 @@
 \newcommand{\makeTableOfContents}{%
   \clearpage
   \defaultFont
+  \ifXeTeX
+    \special{pdf:docinfo<< /Keywords(\@pdfkeywords) >>}%
+  \fi
   \begingroup
     \hypersetup{pdfborder={0 0 0}}% 目录条目不加链接高亮
     \tableofcontents
@@ -488,14 +547,31 @@
 %===========================================================================
 % 10. 附录格式
 %===========================================================================
-% 附录章按 A, B, C... 编号
+% 附录编号规则：ABC（默认）/ jiaYiBing / yiErSan
+\newcommand{\nwnu@appendixnumbering}{ABC}
+\newcommand{\thesisAppendixNumbering}[1]{%
+  \ifcsname nwnu@appendixnumber@#1\endcsname
+    \def\nwnu@appendixnumbering{#1}%
+  \else
+    \PackageError{nwnuthesis}{Unknown appendix numbering '#1'}%
+      {Use ABC, jiaYiBing, or yiErSan.}%
+  \fi}
+\newcommand{\nwnu@appendixnumber}[1]{%
+  \csname nwnu@appendixnumber@\nwnu@appendixnumbering\endcsname{#1}%
+}
+\newcommand{\nwnu@appendixnumber@ABC}[1]{\@Alph{#1}}
+\newcommand{\nwnu@appendixnumber@jiaYiBing}[1]{%
+  \ifcase\numexpr#1-1\relax
+    甲\or 乙\or 丙\or 丁\or 戊\or 己\or 庚\or 辛\or 壬\or 癸\else ?\fi}
+\newcommand{\nwnu@appendixnumber@yiErSan}[1]{\zhnumber{\number#1}}
+
 \newif\ifnwnu@appendix
 \renewcommand\appendix{%
   \par
   \setcounter{chapter}{0}%
   \setcounter{section}{0}%
   \gdef\@chapapp{\appendixname}%
-  \gdef\thechapter{\@Alph\c@chapter}%
+  \gdef\thechapter{\nwnu@appendixnumber{\c@chapter}}%
   \renewcommand{\nwnu@chapterlabel}{附录~\thechapter}%
   \renewcommand{\nwnu@chaptermark}{附录~\thechapter}%
   \nwnu@appendixtrue}
@@ -604,10 +680,23 @@
 \def\practiceSupervisorNameEnglish#1{\def\nwnu@practiceSupervisorNameEnglish{#1}}\def\nwnu@practiceSupervisorNameEnglish{}
 \def\defenseDate#1{\def\nwnu@defenseDate{#1}}\def\nwnu@defenseDate{}
 
-% 固定封面字段（如学位类型不同，可在正文中重新赋值覆盖）
-\degreeHeading{硕~士~学~位~论~文}
+% 学位类型配置：master（默认）/ doctor
+\newcommand{\thesisDegreeType}[1]{%
+  \ifcsname nwnu@degree@#1\endcsname
+    \csname nwnu@degree@#1\endcsname
+  \else
+    \PackageError{nwnuthesis}{Unknown thesis degree type}{Use master or doctor.}%
+  \fi}
+\newcommand{\nwnu@degree@master}{%
+  \degreeHeading{硕~士~学~位~论~文}%
+  \thesisHeader{西北师范大学硕士学位论文}}
+\newcommand{\nwnu@degree@doctor}{%
+  \degreeHeading{博~士~学~位~论~文}%
+  \thesisHeader{西北师范大学博士学位论文}}
+
+% 固定封面字段
+\thesisDegreeType{master}
 \degreeSubheading{（专~业~学~位）}
-\thesisHeader{西北师范大学硕士学位论文}
 
 % 英文内封
 \def\authorNameEnglish#1{\def\nwnu@authorNameEnglish{#1}}\def\nwnu@authorNameEnglish{}
@@ -758,6 +847,13 @@
 
 % 封面（含中文封面、英文内封、原创性声明、版权授权书）
 \def\makeCover{%
+  \hypersetup{
+    pdftitle    = {\nwnu@chineseTitle},
+    pdfauthor   = {\nwnu@authorName},
+    pdfsubject  = {\nwnu@thesisHeader（\ifnwnu@academicdegree 学术学位\else 专业学位\fi）},
+    pdfcreator  = {nwnuthesis.cls},
+    pdfproducer = {XeLaTeX}
+  }%
   \phantomsection
   \pdfbookmark[-1]{\nwnu@chineseTitle}{thesisTitle}
 
@@ -784,7 +880,7 @@
       \begin{figure}[h]
         \centering
         \vspace*{0.6cm}
-        \includegraphics[width=0.4\textwidth]{figures/logo}
+        \includegraphics[width=0.4\textwidth]{assets/logo}
       \end{figure}
       % 硕士学位论文
       \vspace*{0.3cm}
