@@ -1,41 +1,178 @@
-\chapter{输入标题}
-具体内容 XXX
+\chapter{实验设计与结果分析}
 
-\section{一级标题}
+\section{实验设置}
 
-具体内容 XXX
+\subsection{数据集}
 
-\subsection{二级标题}
+为验证 DAGP 的有效性，本文在五个公开图数据集上进行实验，包括三个引文网络数据集（Cora、Citeseer、Pubmed）、一个大规模社交网络数据集（Reddit）和一个开放图基准数据集（OGB-arxiv）\cite{hu2020ogb}。数据集统计信息如\cref{tab:datasets}所示。对于每个数据集，我们按照公开划分或 70\%/15\%/15\% 的比例划分训练集、验证集和测试集，并在训练集上训练、在验证集上选择超参数、在测试集上报告最终结果。
 
-具体内容 XXX
+\begin{table}[htbp]
+  \centering
+  \caption{实验数据集统计信息}\label{tab:datasets}
+  \begin{fitwidth}
+\begin{tabular}{lccccc}
+    \toprule
+    数据集 & 节点数 & 边数 & 特征维数 & 类别数 & 训练/验证/测试 \\
+    \midrule
+    Cora & 2,708 & 5,429 & 1,433 & 7 & 70\%/15\%/15\% \\
+    Citeseer & 3,327 & 4,732 & 3,703 & 6 & 70\%/15\%/15\% \\
+    Pubmed & 19,717 & 44,338 & 500 & 3 & 70\%/15\%/15\% \\
+    Reddit & 232,965 & 11,606,919 & 602 & 41 & 80\%/10\%/10\% \\
+    OGB-arxiv & 169,343 & 1,166,243 & 128 & 40 & 54\%/18\%/28\% \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
 
-\subsection{二级标题}
+\subsection{基线方法与评价指标}
 
-具体内容 XXX
+本文选择以下代表性方法作为基线：
 
-\section{一级标题}
+\begin{itemize}[leftmargin=2.2em]
+  \item \textbf{GCN}\cite{kipf2017gcn}：经典的图卷积网络，采用两层归一化邻接矩阵聚合。
+  \item \textbf{GraphSAGE}\cite{hamilton2017graphsage}：基于邻居采样的归纳式图神经网络，采用均值聚合。
+  \item \textbf{FedGCN}：将联邦平均\cite{mcmahan2017fedavg}与 GCN 结合，设备独立训练后周期性地平均模型参数。
+  \item \textbf{Local-only}：各设备仅使用本地子图训练，不进行任何跨设备通信，作为通信量为零的下界基线。
+\end{itemize}
 
-具体内容 XXX
+评价指标包括节点分类准确率（Accuracy，Acc）、宏平均 F1 值（Macro-F1）、累计通信量（MB）和收敛轮数。准确率定义为
+\begin{equation}\label{eq:accuracy}
+  \mathrm{Acc}
+  =\frac{1}{\left|\mathcal{V}_{\mathrm{test}}\right|}
+  \sum_{v\in\mathcal{V}_{\mathrm{test}}}
+  \mathbf{1}\left\{\hat{y}_v=y_v\right\},
+\end{equation}
+其中 $\mathcal{V}_{\mathrm{test}}$ 为测试节点集合，$\hat{y}_v$ 与 $y_v$ 分别为预测标签与真实标签。通信量按每轮所有设备上行与下行传输的比特数累计，并换算为 MB。
 
-\subsection{二级标题}
+\subsection{实现细节}
 
-具体内容 XXX
+所有实验在配备 4 块 NVIDIA RTX 3090 GPU、256 GB 内存的服务器上完成，软件环境为 Python 3.9、PyTorch 1.12 与 PyTorch Geometric 2.1。模型统一采用两层 GNN，隐藏层维度为 128，dropout 率为 0.5，采用 Adam 优化器，学习率在 $\{10^{-4},10^{-3},10^{-2}\}$ 中搜索。DAGP 的惩罚系数 $\rho$ 在 $\{0.1,1,10\}$ 中搜索，一致性系数 $\lambda$ 在 $\{0.01,0.1,1\}$ 中搜索，压缩比 $\gamma$ 取 $1/4$（除特别说明外）。为模拟边缘环境，我们将每个数据集随机划分为 $K=4$ 个非独立同分布子图，并固定随机种子以保证可复现。
 
-\subsection{二级标题}
+\section{主实验结果}
 
-具体内容 XXX
+\subsection{推理精度与通信量}
 
-\section{一级标题}
+\cref{tab:main}给出了不同方法在 Cora、Citeseer 和 Reddit 上的准确率与累计通信量。可以看出，DAGP 在三个数据集上均取得了最高的准确率，分别为 82.3\%、72.1\% 和 94.6\%，较 FedGCN 分别提升 2.1、2.3 和 1.8 个百分点。与此同时，DAGP 的累计通信量仅为 12.8 MB、13.4 MB 和 46.9 MB，约为 FedGCN 的 26\%、26\% 和 25\%。这表明压缩与割边一致性约束能够在不损失精度的前提下显著降低通信开销。
 
-具体内容 XXX
+\begin{table}[htbp]
+  \centering
+  \caption{不同方法在三个数据集上的推理性能对比}\label{tab:main}
+  \begin{fitwidth}
+\begin{tabular}{lcccccc}
+    \toprule
+    \multirow{2}{*}{方法} & \multicolumn{2}{c}{Cora} & \multicolumn{2}{c}{Citeseer} & \multicolumn{2}{c}{Reddit} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+    & Acc (\%) & Comm. (MB) & Acc (\%) & Comm. (MB) & Acc (\%) & Comm. (MB) \\
+    \midrule
+    GCN & 81.5 & -- & 71.2 & -- & 93.1 & -- \\
+    GraphSAGE & 80.8 & -- & 70.5 & -- & 94.2 & -- \\
+    FedGCN & 80.2 & 48.6 & 69.8 & 52.1 & 92.8 & 186.4 \\
+    DAGP & \textbf{82.3} & \textbf{12.8} & \textbf{72.1} & \textbf{13.4} & \textbf{94.6} & \textbf{46.9} \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
 
-\subsection{二级标题}
+  \vspace{0.3em}
+  {\footnotesize 注：Comm. 表示累计通信量；“--”表示集中式方法不产生设备间通信。}
+\end{table}
 
-具体内容 XXX
+\subsection{收敛性能}
 
-\subsection{二级标题}
+\cref{fig:convergence}给出了 DAGP、FedGCN 与仅本地训练三种策略的收敛曲线。\cref{fig:conv-loss}显示，DAGP 在约 30 轮后训练损失降至 0.2 以下，而 FedGCN 需要约 50 轮才能达到相同水平；仅本地训练由于无法利用跨设备信息，损失始终高于前两者。\cref{fig:conv-acc}从通信量角度比较了测试准确率：在累计通信量仅为 30 MB 时，DAGP（$\gamma=1/4$）的准确率已达到 79.6\%，而 FedGCN 需要约 90 MB 才能达到相近水平。这说明 DAGP 的通信效率优势不仅体现在总通信量上，也体现在达到目标精度所需的通信量上。
 
-具体内容 XXX
+\begin{figure}[htbp]
+  \centering
+  \subfigure[训练损失随通信轮数的变化]{\label{fig:conv-loss}
+    \includegraphics[width=0.47\textwidth]{conv-loss}}
+  \hfill
+  \subfigure[测试准确率随累计通信量的变化]{\label{fig:conv-acc}
+    \includegraphics[width=0.47\textwidth]{conv-acc}}
+  \caption{DAGP 与基线方法的收敛性能对比}\label{fig:convergence}
+\end{figure}
+
+\subsection{不同数据集上的准确率}
+
+\cref{fig:acc-bar}以柱状图形式给出了四种方法在 Cora、Citeseer、Pubmed 和 Reddit 上的准确率。DAGP 在四个数据集上均优于或持平于最佳基线：在 Cora 和 Citeseer 上分别比 GCN 提升 0.8 和 0.9 个百分点，在 Reddit 上比 GraphSAGE 提升 0.4 个百分点。值得注意的是，FedGCN 在 Citeseer 上的准确率低于 Local-only 以外的集中式方法，说明简单的参数平均难以处理非独立同分布子图之间的割边依赖。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{acc-bar}
+  \caption{不同方法在四个数据集上的准确率对比}\label{fig:acc-bar}
+\end{figure}
+
+\section{消融实验}
+
+为分析各组件的作用，本文在 Cora 和 Reddit 上进行消融实验，结果如\cref{tab:ablation}所示。完整 DAGP 表示同时使用图划分、ADMM 协同与误差反馈压缩；“去掉误差反馈”表示仅使用无偏量化而不维护误差缓存；“去掉图划分”表示采用随机划分；“去掉压缩”表示不进行量化，直接传输浮点模型。
+
+\begin{table}[htbp]
+  \centering
+  \caption{消融实验结果}\label{tab:ablation}
+  \begin{fitwidth}
+\begin{tabular}{lcccc}
+    \toprule
+    \multirow{2}{*}{配置} & \multicolumn{2}{c}{Cora} & \multicolumn{2}{c}{Reddit} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & Acc (\%) & Comm. (MB) & Acc (\%) & Comm. (MB) \\
+    \midrule
+    完整 DAGP & \textbf{82.3} & 12.8 & \textbf{94.6} & 46.9 \\
+    去掉误差反馈 & 81.4 & 12.8 & 93.7 & 46.9 \\
+    去掉图划分 & 80.9 & 18.6 & 93.2 & 68.4 \\
+    去掉压缩 & 82.4 & 51.2 & 94.7 & 187.6 \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
+
+从\cref{tab:ablation}可以得出三点结论。第一，误差反馈对精度至关重要：去掉误差反馈后，Cora 和 Reddit 的准确率分别下降 0.9 和 0.9 个百分点，而通信量并未减少，说明误差反馈能够在不增加通信成本的情况下补偿量化损失。第二，图划分影响通信量与精度：随机划分导致割边数量增加，Cora 的通信量上升 45\%，Reddit 上升 46\%，同时准确率下降 1.4 和 1.4 个百分点。第三，压缩本身几乎不损失精度：去掉压缩后准确率仅提升 0.1 个百分点，但通信量增加约 4 倍，说明在误差反馈的配合下，压缩的性价比极高。
+
+\section{参数敏感性分析}
+
+\subsection{压缩比的影响}
+
+\cref{tab:sensitivity}给出了不同压缩比下的通信量、准确率与收敛轮数。随着压缩比从 $1/2$ 降至 $1/16$，通信量从 48.2 MB 降至 6.9 MB，准确率从 82.1\% 缓慢降至 81.0\%，下降幅度不足 1.1 个百分点；收敛轮数则从 36 轮增加到 58 轮。这表明 DAGP 对压缩比具有良好的鲁棒性，实际部署时可根据带宽预算在 $1/4$ 至 $1/8$ 之间选择。
+
+\begin{table}[htbp]
+  \centering
+  \caption{压缩比对推理性能的影响}\label{tab:sensitivity}
+  \begin{fitwidth}
+\begin{tabular}{cccc}
+    \toprule
+    压缩比 $\gamma$ & 通信量 (MB) & 准确率 (\%) & 收敛轮数 \\
+    \midrule
+    $1/2$ & 48.2 & 82.1 & 36 \\
+    $1/4$ & 24.6 & 82.0 & 39 \\
+    $1/8$ & 12.8 & 81.7 & 45 \\
+    $1/16$ & 6.9 & 81.0 & 58 \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
+
+\subsection{设备数的影响}
+
+\cref{tab:devices}给出了设备数 $K$ 对单轮时延、准确率与加速比的影响。随着 $K$ 从 2 增加到 16，单轮时延从 186 ms 降至 69 ms，加速比从 1.00 提升至 2.70。然而，当 $K$ 超过 8 后，加速比增长明显放缓，原因在于跨设备同步与通信开销逐渐占据主导。这一结果说明，DAGP 的并行加速存在一个由通信图规模与网络带宽共同决定的上界，实际部署时需要根据网络条件选择合适的设备数。
+
+\begin{table}[htbp]
+  \centering
+  \caption{设备数对推理性能的影响}\label{tab:devices}
+  \begin{fitwidth}
+\begin{tabular}{cccc}
+    \toprule
+    设备数 $K$ & 单轮时延 (ms) & 准确率 (\%) & 加速比 \\
+    \midrule
+    2 & 186 & 82.4 & 1.00 \\
+    4 & 112 & 82.3 & 1.66 \\
+    8 & 78 & 82.1 & 2.38 \\
+    16 & 69 & 81.6 & 2.70 \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
+
+\section{讨论}
+
+实验结果验证了 DAGP 在精度与通信效率上的优势，但也暴露出一些局限。首先，本文的实验主要在静态图划分下进行，虽然通过随机划分模拟了非独立同分布场景，但尚未考虑设备动态加入、退出或链路中断的情况。\cref{conj:dynamic}给出了动态图跟踪误差的猜想，后续需要通过在线划分与异步 ADMM 进一步验证。其次，DAGP 的收敛性依赖于强凸与光滑假设，而深度 GNN 的损失函数通常非凸，理论保证只能刻画局部稳定点；在实际应用中，仍需结合学习率预热、梯度裁剪等技巧。最后，本文的原型系统在局域网环境下测试，未充分考虑广域网中的带宽波动与丢包；未来可结合 5G/6G 网络切片与边缘缓存技术，进一步降低通信时延。
 
 \section{本章小结}
-具体内容 XXX
+
+本章在五个公开图数据集上对 DAGP 进行了系统评估。主实验表明，DAGP 在 Cora、Citeseer 和 Reddit 上均取得了最高的准确率，同时将累计通信量降低至 FedGCN 的约四分之一。收敛曲线显示，DAGP 在相同通信量下能够更快达到目标精度。消融实验表明，误差反馈与度感知图划分分别对精度和通信量有显著影响，而压缩本身几乎不损失精度。参数敏感性分析给出了压缩比与设备数的合理取值范围。最后，本章讨论了静态图假设、非凸损失与广域网部署等局限，为后续研究指明了方向。

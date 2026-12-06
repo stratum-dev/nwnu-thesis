@@ -51,6 +51,8 @@
     "xeCJK",
     "Xiangdong"
   ],
+  "latex-workshop.latex.search.rootFiles.include": ["main.tex"],
+  "latex-workshop.latex.rootFile.doNotPrompt": true,
   "latex-workshop.latex.autoBuild.run": "never",
   "latex-workshop.latex.tools": [
     {
@@ -69,9 +71,7 @@
   "latex-workshop.latex.recipes": [
     {
       "name": "latexmk",
-      "tools": [
-        "latexmk"
-      ]
+      "tools": ["latexmk"]
     }
   ],
   "latex-workshop.latex.recipe.default": "latexmk",

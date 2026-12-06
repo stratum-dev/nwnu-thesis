@@ -3,11 +3,11 @@
 %=======================================================
 \chapter*{\englishAbstractTitle}
 \begin{englishAbstract}
-Externally pressurized gas bearing has been widely used in the field of
-aviation, semiconductor, weave, and measurement apparatus because of its
-advantage of high accuracy, little friction, low heat distortion, long
-life-span, and no pollution. In this thesis, based on the domestic and overseas
-researching……
+The rapid development of the Internet of Things (IoT), 5G/6G communications, and edge computing is pushing artificial intelligence from the cloud toward the network edge. Graph neural networks (GNNs) have become a powerful tool for learning from graph-structured data, with applications in social network analysis, recommendation, traffic forecasting, and industrial fault diagnosis. However, centralized GNN inference requires uploading distributed graph data and node features to a cloud server, which incurs high communication overhead and latency and may violate data privacy. Achieving communication-efficient, low-latency, and provably convergent distributed GNN inference in resource-constrained and dynamically changing edge environments remains an open problem.
 
-\englishKeywords{keyword 1; keyword 2; keyword 3; ……; keyword 6}
+This thesis studies distributed GNN inference for edge intelligence and makes four contributions. First, we model the interplay among graph partitioning, cross-subgraph dependencies, and communication cost, and formulate a distributed optimization problem that combines local inference losses with a cut-edge consistency penalty. Second, we propose a degree-aware balanced graph partitioning method that controls subgraph size while reducing cut edges, and design a distributed inference algorithm, termed DAGP, based on the alternating direction method of multipliers (ADMM). DAGP performs local model updates, closed-form auxiliary-variable updates, and dual-variable broadcasting across devices. Third, we introduce unbiased quantization with error feedback to compress uplink messages, and prove the convergence rate of DAGP under strong convexity, smoothness, and bounded variance. We also characterize its communication complexity and linear speedup. Finally, experiments on Cora, Citeseer, Pubmed, Reddit, and OGB-arxiv show that DAGP preserves or improves inference accuracy while substantially reducing communication, and is more robust than GCN, GraphSAGE, and FedGCN under non-IID graph partitions.
+
+The results provide a practical and theoretically grounded solution for distributed graph learning at the edge, and offer useful insights for graph inference in smart manufacturing, smart cities, and Internet-of-Vehicles applications.
+
+\englishKeywords{edge intelligence; graph neural network; distributed inference; communication compression; alternating direction method of multipliers; convergence analysis}
 \end{englishAbstract}

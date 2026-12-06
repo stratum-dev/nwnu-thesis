@@ -1,42 +1,303 @@
-\chapter{输入标题}
+\chapter{相关理论与系统模型}
 
-第 2 章，第 3 章，……，结论的写法这是论文作者的研究内容，不能将他人研究成果不加区分地掺和进来。已经在引言的文献综述部分讲过的内容，这里不需要再重复。
+\section{图信号与图神经网络}
 
-\section{一级标题}
+\subsection{图的代数表示}
 
-具体内容 XXX
+图是描述实体及其关系的基本数据结构。本文只考虑无向、无权、无自环的简单图，并将其形式化定义如下。
 
-\subsection{二级标题}
+\begin{definition}[图与图信号]\label{def:graph-signal}
+设 $\mathcal{G}=(\mathcal{V},\mathcal{E},\mathbf{A})$ 为无向图，其中 $\mathcal{V}=\{v_1,v_2,\ldots,v_N\}$ 为节点集合，$\mathcal{E}\subseteq\mathcal{V}\times\mathcal{V}$ 为边集合，$\mathbf{A}=[A_{ij}]\in\{0,1\}^{N\times N}$ 为邻接矩阵。若 $(v_i,v_j)\in\mathcal{E}$，则 $A_{ij}=A_{ji}=1$，否则 $A_{ij}=0$。节点度矩阵记为 $\mathbf{D}=\operatorname{diag}(d_1,\ldots,d_N)$，其中 $d_i=\sum_{j=1}^{N}A_{ij}$。若每个节点 $v_i$ 关联一个 $d$ 维特征向量 $\mathbf{x}_i\in\mathbb{R}^{d}$，则称
+\begin{equation}\label{eq:graph-signal}
+  \mathbf{X}=[\mathbf{x}_1,\mathbf{x}_2,\ldots,\mathbf{x}_N]^{\top}\in\mathbb{R}^{N\times d}
+\end{equation}
+为该图上的一个图信号。
+\end{definition}
 
-具体内容 XXX
+在图信号处理中，归一化拉普拉斯矩阵是刻画图频率特性的核心工具，其定义为
+\begin{equation}\label{eq:laplacian}
+  \mathbf{L}=\mathbf{I}_N-\mathbf{D}^{-\frac{1}{2}}\mathbf{A}\mathbf{D}^{-\frac{1}{2}},
+\end{equation}
+其中 $\mathbf{I}_N$ 为 $N$ 阶单位矩阵。$\mathbf{L}$ 为半正定对称矩阵，其特征值 $0=\lambda_1\le\lambda_2\le\cdots\le\lambda_N\le2$ 可视为图信号的“频率”。特征值越小，对应的特征向量在相邻节点上的取值越平滑；特征值越大，对应的分量振荡越剧烈。这一性质为图卷积的谱解释提供了基础。
 
-\subsection{二级标题}
+\subsection{图卷积与消息传递}
 
-具体内容 XXX
+图卷积网络通过一阶切比雪夫近似将谱卷积简化为邻域聚合。设第 $l$ 层的节点表示矩阵为 $\mathbf{H}^{(l)}\in\mathbb{R}^{N\times d_l}$，则一层图卷积可写为
+\begin{equation}\label{eq:gnn-layer}
+  \mathbf{H}^{(l+1)}
+  =\sigma\left(
+  \tilde{\mathbf{D}}^{-\frac{1}{2}}
+  \tilde{\mathbf{A}}
+  \tilde{\mathbf{D}}^{-\frac{1}{2}}
+  \mathbf{H}^{(l)}
+  \mathbf{W}^{(l)}
+  \right),
+\end{equation}
+其中 $\tilde{\mathbf{A}}=\mathbf{A}+\mathbf{I}_N$ 为加入自环后的邻接矩阵，$\tilde{\mathbf{D}}=\mathbf{D}+\mathbf{I}_N$ 为其度矩阵，$\mathbf{W}^{(l)}\in\mathbb{R}^{d_l\times d_{l+1}}$ 为可学习参数，$\sigma(\cdot)$ 为 ReLU 等非线性激活函数。若从单个节点的角度观察，\cref{eq:gnn-layer}等价于如下消息传递形式：
+\begin{equation}\label{eq:message}
+  \mathbf{h}_i^{(l+1)}
+  =\sigma\left(
+  \mathbf{W}^{(l)}
+  \sum_{j\in\mathcal{N}(i)\cup\{i\}}
+  \frac{1}{\sqrt{\tilde{d}_i\tilde{d}_j}}
+  \mathbf{h}_j^{(l)}
+  \right),
+\end{equation}
+其中 $\mathcal{N}(i)$ 为节点 $v_i$ 的邻居集合，$\tilde{d}_i$ 为加入自环后的度。由\cref{eq:message}可知，节点表示的更新需要访问其一跳邻居；堆叠 $L$ 层后，感受野扩展至 $L$ 跳邻域。对于跨设备分布的图，这意味着一次完整推理可能需要多次跨设备通信。
 
-\section{一级标题}
+堆叠 $L$ 层后，节点 $v_i$ 的最终表示为 $\mathbf{h}_i^{(L)}$，经线性分类器 $\mathbf{W}_c\in\mathbb{R}^{C\times d_L}$ 和 softmax 函数得到类别预测：
+\begin{equation}\label{eq:prediction}
+  \hat{\mathbf{y}}_i=\operatorname{softmax}\left(\mathbf{W}_c\mathbf{h}_i^{(L)}\right),
+\end{equation}
+其中 $C$ 为类别数。训练目标通常为交叉熵损失与权重衰减之和。
 
-具体内容 XXX
+值得注意的是，随着层数增加，\cref{eq:gnn-layer}中的归一化邻接矩阵不断作用，节点表示会趋于拉普拉斯矩阵主特征向量张成的子空间，导致不同节点的表示差异减小，即出现过平滑现象\cite{zhou2020gnn}。因此，实际应用中通常将层数控制在 2 至 4 层，并通过残差连接、跳跃连接或归一化层缓解过平滑。
 
-\subsection{二级标题}
+\subsection{符号说明}
 
-具体内容 XXX
+为便于后续推导，\cref{tab:notation}汇总了本文使用的主要符号。
 
-\subsection{二级标题}
+\begin{table}[htbp]
+  \centering
+  \caption{主要符号说明}\label{tab:notation}
+  \begin{tabularx}{\textwidth}{@{}lX@{}}
+    \toprule
+    符号 & 含义 \\
+    \midrule
+    $\mathcal{G}=(\mathcal{V},\mathcal{E},\mathbf{A})$ & 图、节点集、边集与邻接矩阵 \\
+    $N,M$ & 节点数与边数 \\
+    $K$ & 边缘设备数 \\
+    $\mathcal{V}_i$ & 设备 $i$ 负责的子图 \\
+    $\mathcal{B}_{ij}$ & 子图 $\mathcal{V}_i$ 与 $\mathcal{V}_j$ 的重叠节点集 \\
+    $\mathcal{E}_{\mathrm{cut}}$ & 割边集合 \\
+    $\mathbf{x}_i\in\mathbb{R}^{d}$ & 设备 $i$ 的本地模型参数 \\
+    $\mathbf{z}_{ij},\boldsymbol{\mu}_{ij}$ & ADMM 辅助变量与对偶变量 \\
+    $\rho$ & 增广拉格朗日惩罚系数 \\
+    $\gamma$ & 通信压缩比 \\
+    $\omega$ & 量化方差常数 \\
+    $\delta$ & 通信图的谱隙 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
-具体内容 XXX
+\section{边缘智能中的分布式推理框架}
 
-\section{一级标题}
+\subsection{系统组成与工作流程}
 
-具体内容 XXX
+考虑一个由 $K$ 个边缘设备和一个边缘服务器组成的分布式推理系统。整张图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$ 按照某种划分策略被分配到 $K$ 个设备上，设备 $i$ 持有子图 $\mathcal{G}_i=(\mathcal{V}_i,\mathcal{E}_i)$。由于图划分不可避免地会切断部分边，不同子图之间存在重叠节点集
+\begin{equation}\label{eq:overlap}
+  \mathcal{B}_{ij}=\mathcal{V}_i\cap\mathcal{V}_j,\qquad (i,j)\in\mathcal{E}_c,
+\end{equation}
+其中 $\mathcal{E}_c$ 为设备之间的通信图。所有被切断的边构成割边集合
+\begin{equation}\label{eq:cut}
+  \mathcal{E}_{\mathrm{cut}}
+  =\left\{(u,v)\in\mathcal{E}\mid u\in\mathcal{V}_i,\ v\in\mathcal{V}_j,\ i\ne j\right\}.
+\end{equation}
+割边两侧的节点表示需要保持一致，否则同一节点在不同设备上的预测可能不同。
 
-\subsection{二级标题}
+设备之间的通信代价由固定开销和与传输比特数相关的可变开销组成。设第 $t$ 轮设备 $i$ 与设备 $j$ 之间传输 $b_{ij}^{t}$ 比特，则通信时延和能耗可分别建模为
+\begin{equation}\label{eq:comm-cost}
+  C_{ij}^{t}=\alpha_{ij}+\beta_{ij}b_{ij}^{t},
+  \qquad
+  E_{ij}^{t}=\epsilon_{ij}b_{ij}^{t},
+\end{equation}
+其中 $\alpha_{ij}$ 为连接建立、协议握手等固定开销，$\beta_{ij}$ 为每比特传输时延，$\epsilon_{ij}$ 为每比特能耗系数。由\cref{eq:comm-cost}可知，降低通信量 $b_{ij}^{t}$ 是减少时延与能耗的关键。
 
-具体内容 XXX
+\subsection{本地推理与全局一致性}
 
-\subsection{二级标题}
+设设备 $i$ 的本地模型参数为 $\mathbf{x}_i\in\mathbb{R}^{d}$，本地经验风险为
+\begin{equation}\label{eq:local-risk}
+  f_i(\mathbf{x}_i)
+  =\frac{1}{|\mathcal{V}_i|}
+  \sum_{v\in\mathcal{V}_i}
+  \ell\left(y_v,g_{\mathbf{x}_i}(\mathbf{h}_v)\right)
+  +\frac{\mu}{2}\|\mathbf{x}_i\|_2^{2},
+\end{equation}
+其中 $\ell(\cdot,\cdot)$ 为交叉熵等逐节点损失，$g_{\mathbf{x}_i}(\cdot)$ 为参数化预测器，$\mu\ge0$ 为正则化系数。若各设备完全独立地最小化 $f_i$，则割边两侧的模型可能收敛到不同解，导致全局预测不一致。为刻画这种一致性，本文在设备通信图上引入二次惩罚项，得到全局目标函数
+\begin{equation}\label{eq:objective}
+  \min_{\mathbf{x}_1,\ldots,\mathbf{x}_K}
+  F(\mathbf{x})
+  =\sum_{i=1}^{K}f_i(\mathbf{x}_i)
+  +\frac{\lambda}{2}
+  \sum_{(i,j)\in\mathcal{E}_c}
+  \left\|\mathbf{x}_i-\mathbf{x}_j\right\|_2^{2},
+\end{equation}
+其中 $\lambda>0$ 为一致性惩罚系数。当 $\lambda\to\infty$ 时，\cref{eq:objective}退化为严格共识问题 $\mathbf{x}_1=\cdots=\mathbf{x}_K$；当 $\lambda$ 较小时，允许不同设备保留一定的本地特性，以适配非独立同分布数据。\cref{eq:objective}是一个典型的分散式优化问题，可通过 ADMM、D-PSGD 等算法求解\cite{boyd2011admm,lian2017dpsgd}。
 
-具体内容 XXX
+\subsection{问题假设}
+
+为便于理论分析，本文对目标函数、随机梯度和通信图作如下假设。
+
+\begin{enumerate}[label=(A\arabic*),leftmargin=3.2em]
+  \item \textbf{强凸与光滑性。} 每个 $f_i$ 是 $\mu$-强凸且 $L$-光滑的，即对任意 $\mathbf{x},\mathbf{y}\in\mathbb{R}^{d}$，
+  \begin{equation}\label{eq:strong-convex}
+    f_i(\mathbf{y})\ge f_i(\mathbf{x})
+    +\left\langle\nabla f_i(\mathbf{x}),\mathbf{y}-\mathbf{x}\right\rangle
+    +\frac{\mu}{2}\|\mathbf{y}-\mathbf{x}\|_2^{2},
+  \end{equation}
+  \begin{equation}\label{eq:smooth}
+    \left\|\nabla f_i(\mathbf{x})-\nabla f_i(\mathbf{y})\right\|_2
+    \le L\|\mathbf{x}-\mathbf{y}\|_2.
+  \end{equation}
+  \item \textbf{有限方差。} 设备 $i$ 在本地随机样本 $\xi_i$ 上计算的随机梯度 $\mathbf{g}_i(\mathbf{x};\xi_i)$ 满足
+  \begin{equation}\label{eq:variance}
+    \mathbb{E}\left[\mathbf{g}_i(\mathbf{x};\xi_i)\right]=\nabla f_i(\mathbf{x}),
+    \qquad
+    \mathbb{E}\left\|\mathbf{g}_i(\mathbf{x};\xi_i)-\nabla f_i(\mathbf{x})\right\|_2^{2}
+    \le\sigma^{2}.
+  \end{equation}
+  \item \textbf{通信图连通性。} 设备通信图 $\mathcal{G}_c=(\mathcal{K},\mathcal{E}_c)$ 连通，其归一化拉普拉斯矩阵的谱隙为 $\delta\in(0,1]$。
+  \item \textbf{压缩算子无偏性。} 通信压缩算子 $Q(\cdot)$ 满足无偏性与有界方差条件，具体定义见\cref{def:compressor}。
+\end{enumerate}
+
+在异步或丢包场景下，通信链路的调度公平性对收敛性至关重要。本文采用如下公理刻画链路调度下界。
+
+\begin{axiom}[通信链路公平性]\label{axi:fairness}
+在任意长度为 $T$ 的时间窗口内，通信图 $\mathcal{G}_c$ 中的每条边 $(i,j)\in\mathcal{E}_c$ 至少被调度 $\lfloor\delta T\rfloor$ 次，其中 $\delta\in(0,1)$ 为调度下界。
+\end{axiom}
+
+\begin{definition}[$\varepsilon$-近似共识]\label{def:consensus}
+若设备模型满足
+\begin{equation}\label{eq:consensus}
+  \max_{1\le i\le K}
+  \left\|\mathbf{x}_i-\bar{\mathbf{x}}\right\|_2
+  \le\varepsilon,
+  \qquad
+  \bar{\mathbf{x}}=\frac{1}{K}\sum_{i=1}^{K}\mathbf{x}_i,
+\end{equation}
+则称算法达到 $\varepsilon$-近似共识，其中 $\bar{\mathbf{x}}$ 为平均模型。
+\end{definition}
+
+本文的目标是在满足通信约束与压缩约束的前提下，设计分布式算法使\cref{eq:objective}中的 $F(\mathbf{x})$ 收敛到最优值附近，同时达到\cref{def:consensus}所定义的近似共识。
+
+\section{预备定理与引理}
+
+\subsection{下降引理}
+
+下降引理是分析一阶优化算法收敛性的基本工具，它刻画了光滑函数在一步更新后的下降量。
+
+\begin{lemma}[下降引理]\label{lem:descent}
+设 $f:\mathbb{R}^{d}\to\mathbb{R}$ 为 $L$-光滑函数，则对任意 $\mathbf{x},\mathbf{y}\in\mathbb{R}^{d}$，有
+\begin{equation}\label{eq:descent}
+  f(\mathbf{y})
+  \le f(\mathbf{x})
+  +\left\langle\nabla f(\mathbf{x}),\mathbf{y}-\mathbf{x}\right\rangle
+  +\frac{L}{2}\|\mathbf{y}-\mathbf{x}\|_2^{2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+由微积分基本定理，
+\begin{equation}\label{eq:integral}
+  f(\mathbf{y})-f(\mathbf{x})
+  =\int_{0}^{1}
+  \left\langle\nabla f\left(\mathbf{x}+t(\mathbf{y}-\mathbf{x})\right),
+  \mathbf{y}-\mathbf{x}\right\rangle
+  \mathrm{d}t.
+\end{equation}
+将上式减去 $\langle\nabla f(\mathbf{x}),\mathbf{y}-\mathbf{x}\rangle$，并利用 Cauchy--Schwarz 不等式与 $L$-光滑性，得
+\begin{align}
+  &\left|f(\mathbf{y})-f(\mathbf{x})
+  -\left\langle\nabla f(\mathbf{x}),\mathbf{y}-\mathbf{x}\right\rangle\right|
+  \notag\\
+  &\quad\le\int_{0}^{1}
+  \left\|\nabla f\left(\mathbf{x}+t(\mathbf{y}-\mathbf{x})\right)
+  -\nabla f(\mathbf{x})\right\|_2
+  \left\|\mathbf{y}-\mathbf{x}\right\|_2
+  \mathrm{d}t
+  \notag\\
+  &\quad\le\int_{0}^{1}Lt\|\mathbf{y}-\mathbf{x}\|_2^{2}\,\mathrm{d}t
+  =\frac{L}{2}\|\mathbf{y}-\mathbf{x}\|_2^{2}.
+\end{align}
+移项即得\cref{eq:descent}。
+\end{proof}
+
+\subsection{ADMM 的收敛性}
+
+ADMM 适用于求解可分离凸优化问题。考虑如下标准形式：
+\begin{equation}\label{eq:admm-standard}
+  \min_{\mathbf{x},\mathbf{z}}\ f(\mathbf{x})+g(\mathbf{z})
+  \quad
+  \text{s.t.}\quad
+  \mathbf{A}\mathbf{x}+\mathbf{B}\mathbf{z}=\mathbf{c}.
+\end{equation}
+其增广拉格朗日函数为
+\begin{equation}\label{eq:admm-al}
+  \mathcal{L}_{\rho}(\mathbf{x},\mathbf{z},\boldsymbol{\mu})
+  =f(\mathbf{x})+g(\mathbf{z})
+  +\boldsymbol{\mu}^{\top}(\mathbf{A}\mathbf{x}+\mathbf{B}\mathbf{z}-\mathbf{c})
+  +\frac{\rho}{2}\|\mathbf{A}\mathbf{x}+\mathbf{B}\mathbf{z}-\mathbf{c}\|_2^{2}.
+\end{equation}
+ADMM 交替更新原始变量与对偶变量：
+\begin{align}
+  \mathbf{x}^{t+1}
+  &=\arg\min_{\mathbf{x}}\ \mathcal{L}_{\rho}(\mathbf{x},\mathbf{z}^{t},\boldsymbol{\mu}^{t}),
+  \label{eq:admm-x}\\
+  \mathbf{z}^{t+1}
+  &=\arg\min_{\mathbf{z}}\ \mathcal{L}_{\rho}(\mathbf{x}^{t+1},\mathbf{z},\boldsymbol{\mu}^{t}),
+  \label{eq:admm-z}\\
+  \boldsymbol{\mu}^{t+1}
+  &=\boldsymbol{\mu}^{t}+\rho\left(\mathbf{A}\mathbf{x}^{t+1}+\mathbf{B}\mathbf{z}^{t+1}-\mathbf{c}\right).
+  \label{eq:admm-mu}
+\end{align}
+
+\begin{theorem}[ADMM 的收敛性]\label{thm:admm}
+若\cref{eq:admm-standard}中的 $f$ 与 $g$ 为闭真凸函数，增广拉格朗日函数存在鞍点，且约束矩阵 $\mathbf{A}$ 列满秩，则由\cref{eq:admm-x}--\cref{eq:admm-mu}生成的序列满足
+\begin{equation}\label{eq:admm-conv}
+  \lim_{t\to\infty}\left\|\mathbf{x}^{t+1}-\mathbf{z}^{t+1}\right\|_2=0,
+  \qquad
+  \lim_{t\to\infty}\left|f(\mathbf{x}^{t})+g(\mathbf{z}^{t})-F^{\star}\right|=0,
+\end{equation}
+其中 $F^{\star}$ 为\cref{eq:admm-standard}的最优值。
+\end{theorem}
+
+\cref{thm:admm}的证明可参见文献\cite{boyd2011admm}。该定理表明，在凸性与鞍点存在的前提下，ADMM 能够收敛到全局最优解；对于非凸问题，ADMM 通常只能保证收敛到稳定点，但在深度图模型实践中仍表现出良好的经验性能。
+
+\subsection{一个四节点示例}
+
+为直观理解 ADMM 在分布式图推理中的作用，考虑 $K=4$ 的环形通信图，设备按顺时针方向连接为 $1\to2\to3\to4\to1$。定义块边关联矩阵
+\begin{equation}\label{eq:incidence}
+  \mathbf{B}_c=
+  \begin{pmatrix}
+    \mathbf{I}_d & -\mathbf{I}_d & \mathbf{0} & \mathbf{0}\\
+    \mathbf{0} & \mathbf{I}_d & -\mathbf{I}_d & \mathbf{0}\\
+    \mathbf{0} & \mathbf{0} & \mathbf{I}_d & -\mathbf{I}_d\\
+    -\mathbf{I}_d & \mathbf{0} & \mathbf{0} & \mathbf{I}_d
+  \end{pmatrix}
+  \in\mathbb{R}^{4d\times4d},
+\end{equation}
+并将四个设备的模型拼接为 $\mathbf{x}=[\mathbf{x}_1^{\top},\mathbf{x}_2^{\top},\mathbf{x}_3^{\top},\mathbf{x}_4^{\top}]^{\top}$。若令 $\mathbf{z}=[\mathbf{z}_{12}^{\top},\mathbf{z}_{23}^{\top},\mathbf{z}_{34}^{\top},\mathbf{z}_{41}^{\top}]^{\top}$，则割边一致性约束可紧凑地写为 $\mathbf{B}_c\mathbf{x}=\mathbf{z}$。
+
+\begin{example}[环形图上的 ADMM 更新]\label{ex:ring}
+在\cref{eq:incidence}的记号下，\cref{eq:objective}可等价写成
+\begin{equation}\label{eq:ring-objective}
+  \min_{\mathbf{x},\mathbf{z}}
+  \sum_{i=1}^{4}f_i(\mathbf{x}_i)
+  +\frac{\lambda}{2}\|\mathbf{z}\|_2^{2}
+  \quad
+  \text{s.t.}\quad
+  \mathbf{B}_c\mathbf{x}-\mathbf{z}=\mathbf{0}.
+\end{equation}
+其增广拉格朗日函数为
+\begin{equation}\label{eq:ring-al}
+  \mathcal{L}_{\rho}
+  =\sum_{i=1}^{4}f_i(\mathbf{x}_i)
+  +\frac{\lambda}{2}\|\mathbf{z}\|_2^{2}
+  +\boldsymbol{\mu}^{\top}\left(\mathbf{B}_c\mathbf{x}-\mathbf{z}\right)
+  +\frac{\rho}{2}\left\|\mathbf{B}_c\mathbf{x}-\mathbf{z}\right\|_2^{2}.
+\end{equation}
+对 $\mathbf{z}$ 求偏导并令其为零，可得闭式更新
+\begin{equation}\label{eq:ring-z}
+  \mathbf{z}^{t+1}
+  =\frac{\rho\mathbf{B}_c\mathbf{x}^{t+1}+\boldsymbol{\mu}^{t}}{\lambda+\rho}.
+\end{equation}
+对 $\mathbf{x}$ 的更新则可分解为四个设备上的本地子问题，仅需邻居的 $\mathbf{x}_j$、$\mathbf{z}_{ij}$ 与 $\boldsymbol{\mu}_{ij}$。这说明 ADMM 能够将全局耦合问题分解为可并行的本地计算。
+\end{example}
+
+\begin{remark}[与联邦平均的区别]\label{rem:fedavg}
+联邦平均（FedAvg）\cite{mcmahan2017fedavg}只对设备参数进行加权平均，不显式约束相邻子图在割边处的一致性；当子图之间存在大量跨设备边时，参数平均可能破坏图上的局部结构。DAGP 通过 $\mathbf{z}_{ij}=\mathbf{x}_i-\mathbf{x}_j$ 将割边一致性写入约束，并通过 $\boldsymbol{\mu}_{ij}$ 在设备之间传递不一致信息，因而更适合跨设备图推理。
+\end{remark}
 
 \section{本章小结}
-具体内容 XXX
+
+本章介绍了图信号、图卷积与消息传递的基本理论，建立了边缘智能中的分布式图推理框架。我们将跨设备图推理形式化为带割边一致性惩罚的分布式优化问题\cref{eq:objective}，给出了通信代价模型\cref{eq:comm-cost}，并整理了强凸、光滑、有限方差、通信图连通等基本假设。随后介绍了下降引理与 ADMM 收敛性定理，并通过环形图示例说明了 ADMM 的分解机制。本章的模型与假设为第 3 章的算法设计与收敛性分析奠定了基础。

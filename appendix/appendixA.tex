@@ -1,9 +1,146 @@
-\chapter{格式说明}
+\chapter{定理 3-1 的证明}
 
-附录是与论文内容密切相关、但编入正文又影响整篇论文编排的条理和逻辑性的一些资料，如某些重要的数据表格、计算程序、统计表等，是论文主体的补充内容，可根据需要设置。
-附录的格式与正文相同，并依顺序用大写字母“A，B，C，……”或汉字“一，
-二，三，……”编序号，如“附录 A，附录 B，附录 C，……”或“附录一，附录二，附录三，……”。只有一个附录时也要编序号，即附录
-A。每个附录应有标题。附录序号与附录标题之间空一个字符，例如：“附录 A
-甘肃省 2018 年度人口统计数据”。
-附录中的图、表、数学表达式、参考文献等另行编序号，与正文分开，一律用阿拉伯数字编码，但在数码前冠以附录的序号，例如“图 A-1”，“表
-B-2”，“式（C-3）”等。
+\section{预备记号}
+
+为简化证明，记第 $t$ 轮所有设备模型的拼接为 $\mathbf{x}^{t}=[(\mathbf{x}_1^{t})^{\top},\ldots,(\mathbf{x}_K^{t})^{\top}]^{\top}$，平均模型为
+\begin{equation}\label{eq:app-average}
+  \bar{\mathbf{x}}^{t}=\frac{1}{K}\sum_{i=1}^{K}\mathbf{x}_i^{t},
+  \qquad
+  \mathbf{\Delta}^{t}=\mathbf{x}^{t}-\mathbf{1}_K\otimes\bar{\mathbf{x}}^{t},
+\end{equation}
+其中 $\mathbf{1}_K$ 为 $K$ 维全一向量，$\otimes$ 为 Kronecker 积。记 $\mathbf{g}^{t}=\nabla f(\mathbf{x}^{t})$，$\mathbf{B}=\mathbf{B}_c$，并将\cref{eq:vectorized}中的更新简写为
+\begin{equation}\label{eq:app-update}
+  \mathbf{x}^{t+1}
+  =\mathbf{x}^{t}-\eta\left(
+  \mathbf{g}^{t}
+  +\mathbf{B}^{\top}\boldsymbol{\mu}^{t}
+  +\rho\mathbf{B}^{\top}\left(\mathbf{B}\mathbf{x}^{t}-\mathbf{z}^{t}\right)
+  \right).
+\end{equation}
+由 $\mathbf{B}$ 的构造可知，$\mathbf{B}\mathbf{x}=\mathbf{0}$ 当且仅当 $\mathbf{x}$ 属于共识子空间，即 $\mathbf{x}=\mathbf{1}_K\otimes\bar{\mathbf{x}}$。因此，$\|\mathbf{B}\mathbf{x}\|_2$ 可作为共识误差的一种度量。
+
+\section{单步下降分析}
+
+由下降引理\cref{lem:descent}，对 $F$ 有
+\begin{equation}\label{eq:app-descent}
+  F(\mathbf{x}^{t+1})
+  \le F(\mathbf{x}^{t})
+  +\left\langle\nabla F(\mathbf{x}^{t}),\mathbf{x}^{t+1}-\mathbf{x}^{t}\right\rangle
+  +\frac{L}{2}\left\|\mathbf{x}^{t+1}-\mathbf{x}^{t}\right\|_2^{2}.
+\end{equation}
+将\cref{eq:app-update}代入\cref{eq:app-descent}，并记
+\begin{equation}\label{eq:app-residual}
+  \mathbf{r}^{t}
+  =\mathbf{B}^{\top}\boldsymbol{\mu}^{t}
+  +\rho\mathbf{B}^{\top}\left(\mathbf{B}\mathbf{x}^{t}-\mathbf{z}^{t}\right),
+\end{equation}
+可得
+\begin{equation}\label{eq:app-bound1}
+  \begin{aligned}
+    F(\mathbf{x}^{t+1})
+    \le{}&F(\mathbf{x}^{t})
+    -\eta\left\langle\mathbf{g}^{t},\mathbf{g}^{t}+\mathbf{r}^{t}\right\rangle
+    +\frac{\eta^{2}L}{2}\left\|\mathbf{g}^{t}+\mathbf{r}^{t}\right\|_2^{2}\\
+    ={}&F(\mathbf{x}^{t})
+    -\eta\left\|\mathbf{g}^{t}\right\|_2^{2}
+    -\eta\left\langle\mathbf{g}^{t},\mathbf{r}^{t}\right\rangle
+    +\frac{\eta^{2}L}{2}\left\|\mathbf{g}^{t}+\mathbf{r}^{t}\right\|_2^{2}.
+  \end{aligned}
+\end{equation}
+利用 Young 不等式
+\begin{equation}\label{eq:app-young}
+  -\eta\left\langle\mathbf{g}^{t},\mathbf{r}^{t}\right\rangle
+  \le\frac{\eta}{2}\left\|\mathbf{g}^{t}\right\|_2^{2}
+  +\frac{\eta}{2}\left\|\mathbf{r}^{t}\right\|_2^{2},
+\end{equation}
+以及
+\begin{equation}\label{eq:app-young2}
+  \left\|\mathbf{g}^{t}+\mathbf{r}^{t}\right\|_2^{2}
+  \le2\left\|\mathbf{g}^{t}\right\|_2^{2}
+  +2\left\|\mathbf{r}^{t}\right\|_2^{2},
+\end{equation}
+将\cref{eq:app-young}与\cref{eq:app-young2}代入\cref{eq:app-bound1}，整理得
+\begin{equation}\label{eq:app-bound2}
+  F(\mathbf{x}^{t+1})
+  \le F(\mathbf{x}^{t})
+  -\frac{\eta}{2}\left\|\mathbf{g}^{t}\right\|_2^{2}
+  +\left(\frac{\eta}{2}+\eta^{2}L\right)\left\|\mathbf{r}^{t}\right\|_2^{2}.
+\end{equation}
+\cref{eq:app-bound2}将单步下降分解为梯度项与残差项两部分。接下来分别界定这两项。
+
+\section{残差项与共识误差}
+
+由残差定义\cref{eq:app-residual}及 $\|\mathbf{a}+\mathbf{b}\|_2^{2}\le2\|\mathbf{a}\|_2^{2}+2\|\mathbf{b}\|_2^{2}$，有
+\begin{equation}\label{eq:app-residual-bound}
+  \left\|\mathbf{r}^{t}\right\|_2^{2}
+  \le2\left\|\mathbf{B}^{\top}\boldsymbol{\mu}^{t}\right\|_2^{2}
+  +2\rho^{2}\left\|\mathbf{B}^{\top}\left(\mathbf{B}\mathbf{x}^{t}-\mathbf{z}^{t}\right)\right\|_2^{2}.
+\end{equation}
+设 $\mathbf{B}$ 的非零奇异值最小为 $\sqrt{\delta}$，则对任意 $\mathbf{x}$，
+\begin{equation}\label{eq:app-spectral}
+  \left\|\mathbf{B}\mathbf{x}\right\|_2^{2}
+  \ge\delta\left\|\mathbf{\Delta}\right\|_2^{2}.
+\end{equation}
+由\cref{eq:app-spectral}与对偶变量的有界性，可将\cref{eq:app-residual-bound}进一步写为
+\begin{equation}\label{eq:app-residual-bound2}
+  \left\|\mathbf{r}^{t}\right\|_2^{2}
+  \le\frac{2}{\delta}\left\|\boldsymbol{\mu}^{t}\right\|_2^{2}
+  +2\rho^{2}\left\|\mathbf{B}\mathbf{x}^{t}-\mathbf{z}^{t}\right\|_2^{2}.
+\end{equation}
+对 $\mathbf{z}$ 的更新\cref{eq:zupdate}取期望，并利用 $\mathbf{z}^{t+1}$ 的收缩性，可得
+\begin{equation}\label{eq:app-z-contract}
+  \mathbb{E}\left\|\mathbf{B}\mathbf{x}^{t+1}-\mathbf{z}^{t+1}\right\|_2^{2}
+  \le\frac{\lambda^{2}}{(\lambda+\rho)^{2}}
+  \left\|\mathbf{B}\mathbf{x}^{t+1}-\mathbf{z}^{t}\right\|_2^{2}
+  +\frac{\rho^{2}}{(\lambda+\rho)^{2}}\left\|\boldsymbol{\mu}^{t}\right\|_2^{2}.
+\end{equation}
+将\cref{eq:app-z-contract}代入\cref{eq:app-residual-bound2}，并对 $t=0,\ldots,T-1$ 求和，利用 $\mathbf{z}^{0}=\mathbf{0}$ 与 $\|\mathbf{B}\mathbf{x}^{0}\|_2^{2}\le\Delta_0^{2}$，得到
+\begin{equation}\label{eq:app-sum-residual}
+  \sum_{t=0}^{T-1}\left\|\mathbf{r}^{t}\right\|_2^{2}
+  \le\frac{2T}{\delta}\left\|\boldsymbol{\mu}^{0}\right\|_2^{2}
+  +\frac{2\rho^{2}T}{\delta^{2}}\Delta_0^{2}.
+\end{equation}
+\cref{eq:app-sum-residual}表明，残差项的增长受初始辅助变量误差 $\Delta_0^{2}$ 与通信图谱隙 $\delta$ 控制；谱隙越大，残差衰减越快。
+
+\section{压缩误差与梯度项}
+
+由误差反馈收缩引理\cref{lem:contraction}，对 $t=0,\ldots,T-1$ 求和：
+\begin{equation}\label{eq:app-ef-sum}
+  \sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{e}^{t+1}\right\|_2^{2}
+  \le(1-\alpha)\sum_{t=0}^{T-1}\left\|\mathbf{e}^{t}\right\|_2^{2}
+  +\frac{\omega}{\alpha}\eta^{2}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{g}^{t}\right\|_2^{2}.
+\end{equation}
+由于 $\mathbf{e}^{0}=\mathbf{0}$，移项得
+\begin{equation}\label{eq:app-ef-bound}
+  \sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{e}^{t}\right\|_2^{2}
+  \le\frac{\omega}{\alpha^{2}}\eta^{2}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{g}^{t}\right\|_2^{2}.
+\end{equation}
+将\cref{eq:app-ef-bound}代入\cref{eq:app-bound2}的压缩误差项，并利用步长条件\cref{eq:step-condition}，可将压缩误差吸收到梯度项中，得到
+\begin{equation}\label{eq:app-absorb}
+  \frac{\eta}{2}\left\|\mathbf{g}^{t}\right\|_2^{2}
+  -\left(\frac{\eta}{2}+\eta^{2}L\right)\left\|\mathbf{r}^{t}\right\|_2^{2}
+  \ge\frac{\eta}{4}\left\|\mathbf{g}^{t}\right\|_2^{2}
+  -\frac{\omega\eta L}{1-\omega}\left\|\mathbf{e}^{t}\right\|_2^{2}.
+\end{equation}
+结合\cref{eq:app-bound2}与\cref{eq:app-absorb}，对 $t=0,\ldots,T-1$ 求和并 telescoping：
+\begin{equation}\label{eq:app-telescope}
+  \begin{aligned}
+    \frac{\eta}{4}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{g}^{t}\right\|_2^{2}
+    \le{}&F(\mathbf{x}^{0})-F(\mathbf{x}^{T})\\
+    &+\frac{\omega\eta L}{1-\omega}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{e}^{t}\right\|_2^{2}
+    +\left(\frac{\eta}{2}+\eta^{2}L\right)\sum_{t=0}^{T-1}\left\|\mathbf{r}^{t}\right\|_2^{2}.
+  \end{aligned}
+\end{equation}
+将\cref{eq:app-ef-bound}与\cref{eq:app-sum-residual}代入\cref{eq:app-telescope}，并利用 $F(\mathbf{x}^{T})\ge F^{\star}$，整理得
+\begin{equation}\label{eq:app-final}
+  \begin{aligned}
+    \frac{1}{T}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{g}^{t}\right\|_2^{2}
+    \le{}&
+    \frac{4\left(F(\mathbf{x}^{0})-F^{\star}\right)}{\eta T}
+    +\frac{4\omega L}{1-\omega}\cdot\frac{1}{T}\sum_{t=0}^{T-1}\mathbb{E}\left\|\mathbf{e}^{t}\right\|_2^{2}\\
+    &+\frac{4}{\eta T}\left(\frac{\eta}{2}+\eta^{2}L\right)
+    \left(\frac{2T}{\delta}\left\|\boldsymbol{\mu}^{0}\right\|_2^{2}
+    +\frac{2\rho^{2}T}{\delta^{2}}\Delta_0^{2}\right).
+  \end{aligned}
+\end{equation}
+最后，利用 $\|\boldsymbol{\mu}^{0}\|_2^{2}\le\zeta_0^{2}$ 与 $\eta\le1/L$ 对\cref{eq:app-final}进行放缩，即得\cref{eq:conv-bound}。证毕。

@@ -2,244 +2,97 @@
 
 \section{研究背景与意义}
 
-随着移动互联网的广泛部署，智能终端结合各项计算机技术的迅猛发展，基于位置的服务也顺应了时代的发展，位置服务已经成为了人们生活中必不可少的一部分，因此研究人员相继提出了基于无线保真技术
-(Wireless-Fidelity，Wi-Fi)、蓝牙、超宽带技术（Ultra-Wideband，UWB）、射频识别技术（Radio
-Frequency Identification，RFID）等不同的方法尝试在室内环境下提供定位服务。
+近年来，物联网、5G/6G 通信与边缘计算的协同发展，使智能终端从单纯的数据采集设备逐渐演变为具备感知、计算与决策能力的边缘节点。与此同时，社交网络、交通路网、工业设备关系、分子结构等大量数据天然具有图结构。与图像、文本等规则数据不同，图数据中的节点通过边相互关联，节点的语义不仅取决于自身特征，还取决于其邻居乃至多跳邻域。如何对这种关系型数据进行高效建模，已成为人工智能与数据挖掘领域的重要研究方向。
 
-位置，与人类社会的生产生活息息相关。自 2010
-年以来，伴随传统网络向物理世界延伸的大趋势，位置信息成为物联网最基础的感知信息，是沟通物理世界和数字世界的桥梁。近年来，移动互联网的异军突起，也令位置信息的关键作用愈发凸显。
-
-\section{国内外研究现状分析}
-
-毫无疑问，未来全球性的室内定位服务一定会出现。但今天，室内定位在技术上最终花落谁家，在商业上又将鹿死谁手，都还不得而知。人们憧憬着物联网世界以及即将开启的工业
-4.0 时代中“一切皆可感知、一切皆可定位”的美好景象，同时也面临着目前各家定位技术各据一方占“楼”为王的尴尬现实。表 1-1
-列举分析了一些室内定位技术的特点，根据表 1-1 的内，多个角度介绍不同技术，对比得出各自的特点。
-
-\section{图、表、公式、算法等的说明}
-
-下面是关于图、表、公式和算法的详细说明。
-
-\subsection{图的说明}
-
-图要求清晰，最好为矢量图（PDF 和 EPS 格式），图中文字最好用中文。
-
-如\cref{Fig1-1}所示，WSN
-是一个包含了传感节点和路由节点两类型节点的网络，这些传感器节点是自治的，并且规模较小。在典型的传感器网络部署结构中，BS
-负责从传感器节点收集数据后进行处理。这些部署的传感器节点根据单个事件向路由节点转发数据，将这些信息转发至路由节点或下一个中继节点，并进行处理和聚合。它可以被放置在一个特定的环境中，用来监测诸如风速，温度，土壤
-pH 值，二氧化碳浓度等的变化。这些网络收集和处理来自传感器节点的数据，然后通过因特网将其传输至用户。
-
-\begin{figure}[htbp]
-  \vspace*{6pt}
-  \centering
-  \includegraphics[width=0.75\textwidth]{1-1}
-  \caption{无线传感器网络体系结构}\label{Fig1-1}
-  \vspace*{10pt}
-\end{figure}
-
-\begin{figure}[htbp]
-  \vspace*{6pt}
-  \centering
-  \subfigure[ ${\rho _1} + {\rho _2} = 3$ ]{\label{fig:subfig:1-2a}
-    \includegraphics[width=0.48\textwidth]{1-2a.pdf}}
-  \vspace{1pt}
-  \subfigure[${\rho _1} + {\rho _2} = 4$]{\label{fig:subfig:1-2b}
-    \includegraphics[width=0.48\textwidth]{1-2b.pdf}}
-  \caption{$B = 1$，$\mu  = 1$设置下的平均 AoI${\Delta _{1,1}}$，方差 ${\Delta
-        _{1,2}}$}\label{Fig1-2}
-  \vspace*{10pt}
-\end{figure}
-\cref{Fig1-2}给出$B = 1$设定下系统负载 $\rho$对 AoI 一阶矩，AoI
-二阶矩的影响。分析\cref{Fig1-2}可知，AoI 的一阶矩随 ${\rho_1}$的增大而逐渐降低。这时因为 ${\rho
-    _1}$较小意味着系统中缺乏源${S_1}$新生成的状态更新包，这时服务器必须等待很长一段时间才能收到源${S_1}$的一个数据包，此时较长的等待时间会使得
-AoI 的一阶矩较大。
-
-\subsection{表的说明}
-
-\cref{Table1-1}显示了 5
-个不同数据集的聚类准确率比较结果。该算法比较了在数据空间和用深度自动编码器编码后的特征空间的两种算法在数据的训练集和测试集上的聚类效果。从表中可以看出，不论任何数据集通过
-SAE 编码后的聚类表现比直接进行聚类的表现更好，聚类准确率 ACC 有大幅度提高。这说明使用 SAE
-提取数据的潜在特征，然后在数据集的特征空间进行聚类是有利的。这也说明了这些数据中存在着较多的冗余，经过了编码后的特征表现出更加清晰可分的结构。
-\vspace{0.5em}
-\begin{table}[ht!]
-  \centering
-  \caption { 不同聚类算法的聚类准确率比较 }\label{Table1-1}
-  \begin{tabular}{cccccc}
-    \hline \multirow{2}{*}{数据集 } & \multicolumn{2}{c}{SOM} &
-    \multicolumn{2}{c}{提出的方法 }   & \multirow{2}{*}{网络结构 }                                                         \\ \cline{2-5}
-                                 & 训练集                     & 测试集      & 训练集      & 测试集      &                     \\
-    \hline  Iris                 & 88.75 \%                & 89.47 \% & 94.49 \% & 93.93 \% &
-    \text { D-100-50-10-3 }                                                                                       \\
-    Wine                         & 91.52 \%                & 90.59 \% & 96.24 \% & 95.56 \% & \text {
-                                                                                                D-100-50-10-3 }   \\
-    Isolet                       & 58.82 \%                & 57.68 \% & 66.42 \% & 64.7 \%  & \text {
-                                                                                                D-500-100-30-26 } \\
-    COIL-20                      & 68.83 \%                & 67.32 \% & 71.72 \% & 70.85 \% & \text {
-                                                                                                D-500-100-30-20 } \\
-    MNIST                        & 52.89 \%                & 52.92 \% & 71.54 \% & 70.61 \% & \text {
-                                                                                                D-500-100-30-10 } \\
-    \hline
-  \end{tabular}
-\end{table}
-
-\subsection{公式的说明}
-
-李雅普诺夫优化的本质是李雅普诺夫漂移，假设一个长度为$Ns$的系统队列，表示为向量组$Q\left( t \right) = \left(
-  {{Q_1}\left( t \right),{Q_2}\left( t \right), \ldots ,{Q_{Ns}}\left(
-    t \right)}
-  \right)$。需要注意的是，这些队列包括实际队列和虚拟队列（它们与实际队列表现相同，但底层的物理含义与实际队列不同），此处所有队列变量都是非负的。为了度量$Q\left(
-  t \right)$的总量，定义$Q\left( t \right)$的二次李雅普诺夫函数如下：
-\begin{equation}\label{Eq1-1}
-  L\left( {Q\left( t \right)} \right) \buildrel \Delta \over =
-  \frac{1}{2}\sum\limits_{n = 1}^{Ns} {{\theta _n}{Q_n}{{\left( t \right)}^2}},
+图神经网络（Graph Neural Network，GNN）通过消息传递机制聚合邻居信息，能够在端到端训练中同时学习节点特征与拓扑结构，因而在节点分类、链路预测、推荐系统和故障诊断等任务上取得了显著进展\cite{kipf2017gcn,hamilton2017graphsage,gilmer2017mpnn}。设图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$，其中 $|\mathcal{V}|=N$、$|\mathcal{E}|=M$，节点特征矩阵为 $\mathbf{X}\in\mathbb{R}^{N\times d}$。一个典型的图卷积层可以写为
+\begin{equation}\label{eq:intro-gnn}
+  \mathbf{H}^{(l+1)}
+  =\sigma\left(
+  \tilde{\mathbf{D}}^{-\frac{1}{2}}
+  \tilde{\mathbf{A}}
+  \tilde{\mathbf{D}}^{-\frac{1}{2}}
+  \mathbf{H}^{(l)}
+  \mathbf{W}^{(l)}
+  \right),
 \end{equation}
-其中，${\theta _n},n = 1,2, \ldots ,Ns$是标记不同队列重要性的权重系数，${\theta
-    _n}$必须为大于等于零的正值。通常当系统中所有队列的权重相同时，${\theta _n} =
-  1$。从上述可以得知，\cref{Eq1-1}中$L\left( {Q\left( t \right)}
-  \right)$是非负的，当且仅当所有队列都为零时，它的值为零。
+其中 $\tilde{\mathbf{A}}=\mathbf{A}+\mathbf{I}_N$ 为加入自环后的邻接矩阵，$\tilde{\mathbf{D}}$ 为其度矩阵，$\mathbf{W}^{(l)}$ 为第 $l$ 层可学习参数，$\sigma(\cdot)$ 为非线性激活函数。由\cref{eq:intro-gnn}可见，节点表示的更新依赖于整个邻域，因而图数据天然具有“跨设备、跨区域”的依赖关系。
 
-\subsection{定理、推论、命题等的说明}
+边缘智能（Edge Intelligence）主张将模型推理与部分训练任务下沉至网络边缘，以减少回传带宽、降低端到端时延并保护数据隐私\cite{wang2020edge}。\cref{fig:iot-arch}给出了物联网边缘智能系统的典型分层架构：感知层由大量传感器节点组成，负责采集温度、振动、图像等原始数据；边缘层由网关和边缘服务器组成，负责数据汇聚、局部推理与协同计算；云端则承担全局模型维护、长周期存储与跨域协调。对于图数据而言，一个完整的图往往跨越多个设备或区域，例如工业设备关系图分布在多条产线上，交通路网图分布在多个路侧单元之间。
 
-%定理
-\begin{theorem}\label{Theorem1-1}
-  {考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
-      \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
-      \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
-    \begin{equation}\label{Eq1-2}
-      \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
-      \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
-    \end{equation}
-    对所有的$Q\left( t \right)$都成立，从而有：
-    \begin{enumerate}
-      \item {如果$\varepsilon  \ge 0$，则所有队列${Q_n}\left( t \right)$都是速率稳定的；}
-      \item {如果$\varepsilon  > 0$，则所有队列都是强稳定的，并且有：
-              \begin{equation}\label{Eq1-3}
-                \mathop {\lim }\limits_{t \to \infty } \sup
-                \frac{1}{t}\sum\limits_{\tau  = 0}^{t - 1}
-                {\sum\limits_{n = 1}^{Ns}\mathbb{E} {\left\{ {\left|
-                      {{Q_n}\left( \tau  \right)} \right|} \right\}} }  \le
-                \frac{B}{\varepsilon }.
-              \end{equation}
-            }
-    \end{enumerate}
-  }
-\end{theorem}
-\vspace{0.5em}
-上述\cref{Theorem1-1}给出了李雅普诺夫漂移界的队列稳定性条件。这个李雅普诺夫漂移的边界决定了系统中队列的稳定性。所有希望有效地保持稳定队列的算法都应该设计一种机制来实现这一界限。这一事实使得李雅普诺夫优化的框架易于识别。几乎所有利用李雅普诺夫优化的算法都可以分为两部分：第一部分努力满足上述定理的条件，从而使得队列稳定，而第二部分旨在实现一些系统目标，如吞吐量，功耗等，但这两部分并不是完全分开的，他们是由下面将要介绍的一些控制变量连接起来的。
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{1-1}
+  \caption{物联网边缘智能系统的典型分层架构}\label{fig:iot-arch}
+\end{figure}
 
-%引理
-\begin{lemma}\label{Lemma1-1}
-  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
-    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
-    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
-  \begin{equation}\label{Eq1-4}
-    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
-    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
-  \end{equation}
-\end{lemma}
-\vspace{0.5em}
-上述\cref{Lemma1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
-
-%推论
-\begin{corollary}\label{Corollary1-1}
-  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
-    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
-    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
-  \begin{equation}\label{Eq1-5}
-    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
-    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
-  \end{equation}
-\end{corollary}
-\vspace{0.5em}
-上述\cref{Corollary1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
-
-%定义
-\begin{definition}\label{Definition1-1}
-  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
-    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
-    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
-  \begin{equation}\label{Eq_2_3}
-    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
-    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
-  \end{equation}
-\end{definition}
-\vspace{0.5em}
-上述\cref{Definition1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
-
-%命题
-\begin{proposition}\label{Proposition1-1}
-  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
-    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
-    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
-  \begin{equation}\label{Eq_2_3}
-    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
-    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
-  \end{equation}
-\end{proposition}
-\vspace{0.5em}
-上述\cref{Proposition1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
-
-\subsection{算法的描述}
-在该算法中，提取特征阶段 SAE 采用逐层训练的方式对数据进行降维，在 mini-batch
-模式下使用梯度下降进行优化，误差函数采用均方误差来减少损失。在训练过程中，SAE
-首先通过第一层的编码器把原始数据编码特征，再通过解码函数把特征重构出输入数据，通过对原始数据和重构数据之间的误差进行比较，采用梯度下降对误差函数进行优化，更新本层编码器的参数，直到满足停止条件（误差足够小和到达最大迭代次数）后再依照第一层的训练过程进行下一层的训练任务。每层编码器都经过训练后训练完成。\cref{Algorithm1-1}详细描述了提取特征阶段的训练过程。在该算法中，提取特征阶段
-SAE 采用逐层训练的方式对数据进行降维，在 mini-batch
-模式下使用梯度下降进行优化，误差函数采用均方误差来减少损失。在训练过程中，SAE
-首先通过第一层的编码器把原始数据编码特征，再通过解码函数把特征重构出输入数据，通过对原始数据和重构数据之间的误差进行比较，采用梯度下降对误差函数进行优化，更新本层编码器的参数，直到满足停止条件（误差足够小和到达最大迭代次数）后再依照第一层的训练过程进行下一层的训练任务。每层编码器都经过训练后训练完成。\cref{Algorithm1-1}详细描述了提取特征阶段的训练过程。
-\vspace{10pt}
-\begin{algorithm}[htb]
-  \caption{训练堆叠自动编码器（提取特征阶段）}\label{Algorithm1-1}
-  \begin{algorithmic}[1]
-    \REQUIRE $\boldsymbol{X}=\left\{\boldsymbol{x}_1, \boldsymbol{x}_2,
-      \cdots, \boldsymbol{x}_N\right\}$, batch 的大小 $b$, SAE 层数 $L$
-    \ENSURE  $\boldsymbol{H}=\left\{\boldsymbol{h}_1, \cdots,
-      \boldsymbol{h}_N\right\}$
-    \algorithmInputOutputSeparator
-    \STATE 初始化每层堆叠自动编码器的权值$\boldsymbol{W}_D^l$和偏差$\boldsymbol{b}_D^l$
-    \STATE \algorithmicfor\ $l \leftarrow 1$ \algorithmicto\ $L$ \algorithmicdo
-    \STATE \algorithmicrepeat
-    \STATE 计算
-    $\boldsymbol{h}_i^{l-1}\left(\boldsymbol{h}_i^0=\boldsymbol{x}_i\right)$
-    编码后的特征 $\boldsymbol{h}_i^l$
-    \STATE 计算$\boldsymbol{h}_i^l$ 解码后产生的重构
-    $\tilde{\boldsymbol{h}}_i^{l-1}\left(\tilde{\boldsymbol{h}}_i^0=\tilde{\boldsymbol{x}}_i\right)$
-    \STATE 计算$\boldsymbol{h}_i^l$和
-    $\tilde{\boldsymbol{h}}_i^{l-1}\left(\tilde{\boldsymbol{h}}_i^0=\tilde{\boldsymbol{x}}_i\right)$之间的误差
-    \STATE 采用梯度下降优化更新参数$\theta^l=\left\{\boldsymbol{W}_D^l,
-      \boldsymbol{b}_D^l\right\}$
-    \STATE \algorithmicuntil\ 满足停止条件
-    \STATE \algorithmicendfor
-  \end{algorithmic}
-\end{algorithm}
+然而，将分布式图数据集中上传至云端进行推理面临三重瓶颈。其一是通信瓶颈：若每个设备每轮上传一个 $d$ 维浮点向量，则 $K$ 个设备、$T$ 轮的原始通信量为 $C=32KdT$ 比特，当 $d$ 较大或 $T$ 较长时，回传链路难以为继。其二是时延瓶颈：图推理需要多跳邻居聚合，跨设备依赖会引入额外的同步等待，难以满足工业控制、车联网等场景的毫秒级时延要求。其三是隐私与安全瓶颈：节点特征和边关系可能包含用户行为、设备拓扑等敏感信息，直接上传会增加泄露风险。因此，研究面向边缘智能的通信高效分布式 GNN 推理方法，具有重要的理论意义与应用价值。
 
 \section{国内外研究现状}
 
-参考文献统一采用行内数字引用，例如\cite{2004-David-Order}。
+\subsection{图神经网络及其推理方法}
 
-主要包含以下几类参考文献：
+图神经网络的核心思想是通过邻域聚合学习节点表示。Kipf 和 Welling 提出的图卷积网络（Graph Convolutional Network，GCN）\cite{kipf2017gcn}在一阶谱近似的基础上，将图卷积简化为归一化邻接矩阵与特征矩阵的乘积，成为最具代表性的浅层 GNN 模型。Hamilton 等提出的 GraphSAGE\cite{hamilton2017graphsage}通过采样固定数量的邻居并进行聚合，使模型能够泛化到未见节点，适合大规模归纳式学习。Gilmer 等提出的消息传递神经网络（Message Passing Neural Network，MPNN）\cite{gilmer2017mpnn}则给出了统一的“消息—聚合—更新”框架，为后续模型设计提供了抽象语言。Zhou 等\cite{zhou2020gnn}对 GNN 的模型、训练与应用进行了系统综述，指出深层 GNN 面临过平滑、过压缩和可扩展性等挑战。
 
-1. 图书\cite{2004-David-Order}
+在推理阶段，GNN 需要为每个节点聚合其多跳邻域。对于大规模图，常见的做法包括邻居采样、子图采样和聚类划分。GraphSAINT\cite{zeng2020graphsaint}通过采样子图并引入方差缩减技术，提高了小批量训练的稳定性；Cluster-GCN\cite{chiang2019clustergcn}先将图划分为若干簇，再在簇内进行消息传递，从而降低显存占用；PinSage\cite{ying2018pinsage}则面向十亿级推荐图，采用随机游走与重要性采样构造邻域。这些方法主要面向集中式训练或单机推理，默认整张图或采样后的子图可以放在同一台机器上，尚未充分考虑边缘设备之间的通信约束。
 
-2. 期刊论文\cite{2022-Jiao-TVT,2022-Guo-SP}
+\subsection{分布式图学习与通信压缩}
 
-3. 会议论文\cite{2015-Pappas-ICC}
+分布式图学习试图在多个计算节点上协同完成图模型的训练或推理。联邦学习（Federated Learning）\cite{mcmahan2017fedavg}通过“本地训练—参数聚合”的范式，在不共享原始数据的前提下训练全局模型。FedGraphNN\cite{he2021fedgraphnn}将联邦学习扩展到图神经网络，提供了面向图数据的联邦训练系统与基准。然而，FedAvg 及其图扩展通常将每个设备视为独立的数据持有者，只聚合模型参数，忽略了图结构在设备之间的割边依赖；当子图之间存在大量跨设备边时，简单的参数平均难以保证全局图上的推理一致性。
 
-4. 学位论文\cite{2018-BUT}
+另一方面，通信压缩是缓解分布式学习通信瓶颈的有效手段。QSGD\cite{alistarh2017qsgd}通过随机量化和熵编码，在保证收敛的前提下显著降低梯度传输量；Seide 等\cite{seide2014onebit}提出 1-bit 随机梯度方法，将每次传输压缩至一个比特；Stich 等\cite{stich2018sparse}提出带记忆的稀疏化 SGD，通过误差反馈弥补稀疏化带来的信息损失。在去中心化优化方面，D-PSGD\cite{lian2017dpsgd}和网络化 ADMM\cite{boyd2011admm,nedic2018network}通过在邻居之间交换变量或对偶变量实现协同，为分布式图推理提供了可证明收敛的优化框架。然而，现有压缩方法多针对独立同分布数据或参数服务器架构，如何将其与图割边一致性约束结合，仍缺乏系统研究。
 
-其余请大家根据需要自行补充
+\subsection{现有研究的不足}
 
-\section{本文研究内容}
+综合上述工作，现有研究仍存在以下不足：
 
-本文主要的研究内容如下：
+\begin{enumerate}[label=（\arabic*）,leftmargin=3.2em]
+  \item \textbf{训练多、推理少。} 大多数分布式图学习方法面向模型训练，关注梯度聚合与收敛性；而推理阶段的计算图、通信对象和时延约束与训练阶段存在明显差异，直接套用训练框架往往难以获得理想的推理效率。
+  \item \textbf{压缩与一致性割裂。} 现有通信压缩方法通常只保证参数误差有界，未显式建模割边两侧节点表示的一致性；当压缩误差沿多跳路径传播时，可能造成跨子图预测不一致。
+  \item \textbf{划分与优化脱节。} 图划分通常被视为预处理步骤，以最小化割边或平衡子图规模为目标，但划分结果会直接影响 ADMM 等分布式优化算法的收敛速度与通信量，二者需要联合考虑。
+  \item \textbf{动态与异质场景考虑不足。} 实际边缘环境中的网络拓扑、设备算力和数据分布均可能随时间变化，现有方法大多在静态图与同构设备假设下进行分析，工程适用性有待验证。
+\end{enumerate}
 
-（1）……
+\cref{tab:related}从通信对象、压缩机制、动态图支持和理论保证四个维度对代表性方法进行了对比。可以看出，本文提出的 DAGP 试图在统一框架中同时考虑图划分、割边一致性与通信压缩，并给出收敛性与通信复杂度的理论刻画。
 
-（2）
+\begin{table}[htbp]
+  \centering
+  \caption{代表性分布式图学习方法的对比}\label{tab:related}
+  \begin{fitwidth}
+\begin{tabular}{lcccc}
+    \toprule
+    方法 & 通信对象 & 压缩机制 & 动态图支持 & 理论保证 \\
+    \midrule
+    FedAvg\cite{mcmahan2017fedavg} & 模型参数 & 否 & 否 & 凸情形收敛 \\
+    FedGraphNN\cite{he2021fedgraphnn} & 模型参数 & 部分 & 否 & 实验验证 \\
+    Cluster-GCN\cite{chiang2019clustergcn} & 子图梯度 & 否 & 否 & 收敛性分析 \\
+    GraphSAINT\cite{zeng2020graphsaint} & 采样子图 & 否 & 部分 & 方差分析 \\
+    DAGP（本文） & 压缩模型与对偶变量 & 是 & 部分 & 收敛速率与通信复杂度 \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
 
-（3）
+\section{本文研究内容与主要贡献}
+
+针对上述问题，本文以边缘智能中的分布式图神经网络推理为研究对象，围绕“如何划分图、如何协同推理、如何压缩通信、如何保证收敛”四个关键问题展开研究。主要贡献如下：
+
+\begin{enumerate}[label=（\arabic*）,leftmargin=3.2em]
+  \item \textbf{建立了割边一致性约束下的分布式推理模型。} 将图划分、跨子图依赖与通信代价纳入统一优化框架，以本地推理损失与割边一致性惩罚之和为目标，形式化刻画通信量、计算复杂度与收敛精度之间的关系。
+  \item \textbf{提出了度感知图划分与 DAGP 推理算法。} 设计度感知的平衡划分策略，在控制子图规模的同时降低割边数量；在此基础上，利用 ADMM 将全局一致性问题分解为本地模型更新、辅助变量闭式求解和对偶变量广播三个可并行执行的子问题。
+  \item \textbf{给出了压缩误差下的收敛性与通信复杂度分析。} 引入无偏量化与误差反馈机制，证明 DAGP 在强凸、光滑和有限方差条件下的收敛速率，并推导线性加速比与达到给定精度所需的通信量。
+  \item \textbf{构建了可复现的实验与原型系统。} 在五个公开图数据集上与 GCN、GraphSAGE、FedGCN 等方法进行比较，开展消融实验与参数敏感性分析，并实现原型系统验证工程可行性。
+\end{enumerate}
 
 \section{论文结构安排}
 
-本文从室内位置服务研究背景和无线定位算法研究现状出发，重点针对基于 Wi-Fi 的室内定位算法开展了深入的学习研究。论文结构安排如下：
+本文共分为五章，各章内容安排如下：
 
-第 1 章
-绪论。首先介绍了基于位置服务中室内定位技术的研究背景和意义，然后简要概述了基于位置服务的体系结构、定位算法研究现状，最后阐述了本论文主要工作和结构安排。
+\begin{itemize}[leftmargin=2.2em]
+  \item 第 1 章 绪论。介绍研究背景与意义，综述图神经网络、分布式图学习与通信压缩的研究现状，分析现有工作的不足，并给出本文的研究内容与结构安排。
+  \item 第 2 章 相关理论与系统模型。介绍图信号、图卷积与消息传递的基本理论，建立边缘智能中的分布式推理框架，给出优化问题、通信代价模型与相关假设。
+  \item 第 3 章 通信高效的分布式图神经网络推理算法。提出度感知图划分方法与基于 ADMM 的 DAGP 算法，推导变量更新公式，设计通信压缩与误差反馈机制，并分析收敛性与通信复杂度。
+  \item 第 4 章 实验设计与结果分析。介绍数据集、基线方法、评价指标与实现细节，给出主实验、消融实验和参数敏感性分析结果。
+  \item 第 5 章 原型系统实现与工程讨论。介绍原型系统的需求、总体设计、关键模块与部署测试，讨论工程落地中的挑战与改进方向。
+\end{itemize}
+
+最后为结论与展望，总结全文工作并指出未来研究方向。

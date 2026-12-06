@@ -29,6 +29,7 @@
 \RequirePackage[chapter]{algorithm}
 \RequirePackage{algorithmic}
 \RequirePackage{graphicx}                   % 支持 PDF/PNG/JPG
+\RequirePackage{adjustbox}                  % 表格超宽时自动缩放
 \RequirePackage{geometry}
 \geometry{left=3.0cm,right=3.0cm,top=3.0cm,bottom=3.0cm}
 \RequirePackage{titlesec}                   % 章节标题格式
@@ -339,9 +340,14 @@
 
 % 浮动体与题注间距
 \renewcommand\arraystretch{1.5}
-\setlength{\intextsep}{2pt}
-\setlength{\abovecaptionskip}{2pt}
-\setlength{\belowcaptionskip}{2pt}
+% 图、表等浮动体与上下文的间距：至少 0.5 个字符
+% 正文为 12pt，故 0.5 个字符 = 6pt；minus 0pt 保证不被压缩到下限以下
+\setlength{\intextsep}{6pt plus 3pt minus 0pt}     % [h] 浮动体与上下文
+\setlength{\textfloatsep}{6pt plus 3pt minus 0pt}  % 页顶/页底浮动体与正文
+\setlength{\floatsep}{6pt plus 3pt minus 0pt}      % 相邻浮动体之间
+% 题注与浮动体、正文之间同样保持至少 0.5 个字符
+\setlength{\abovecaptionskip}{6pt plus 1pt minus 0pt}
+\setlength{\belowcaptionskip}{6pt plus 1pt minus 0pt}
 
 \newcommand{\figureReference}[1]{{图~\ref{#1}}}
 \newcommand{\tableReference}[1]{{表~\ref{#1}}}
@@ -399,13 +405,13 @@
 
 % 算法输入/输出与步骤之间的分割线（在 \ENSURE 后调用）
 \newcommand{\algorithmInputOutputSeparator}{%
-  \par\vspace{0.3em}%
-  \noindent\rule{\linewidth}{0.4pt}%
-  \par\vspace{0.3em}}
+  \par\vspace{0.11em}%
+  \noindent\hspace*{-\leftmargin}\rule{\textwidth}{0.4pt}%
+  \par\vspace{0.9em}}
 
-\renewcommand{\algorithmicrequire}{\textbf{输入：}}
-\renewcommand{\algorithmicensure}{\textbf{输出：}}
-\renewcommand{\ALC@linenosize}{\FontSizeSmallFour\bfseries}
+\renewcommand{\algorithmicrequire}{{\HeiFont\textbf{输入：}}}
+\renewcommand{\algorithmicensure}{{\HeiFont\textbf{输出：}}}
+\renewcommand{\ALC@linenosize}{\FontSizeFive\bfseries}
 \renewcommand{\ALC@linenodelimiter}{.}
 % 算法环境的字体与行距（原散落在正文中的 \setstretch、\FontSizeFive 收归此处）
 \AtBeginEnvironment{algorithm}{\setstretch{1.5}}
@@ -414,6 +420,11 @@
 \newcommand{\tableCell}[2]{%
   \begin{tabular}{@{}#1@{}}#2
 \end{tabular}}
+
+% 表格自适应：仅在超过文字宽度时缩放，否则保持原尺寸
+\newenvironment{fitwidth}
+  {\begin{adjustbox}{max width=\linewidth}}
+  {\end{adjustbox}}
 
 % ---- cleveref：中文交叉引用名称 ----
 \RequirePackage{cleveref}

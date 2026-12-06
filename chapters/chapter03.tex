@@ -1,42 +1,395 @@
-\chapter{输入标题}
+\chapter{通信高效的分布式图神经网络推理算法}
 
-具体内容 XXX
+\section{算法总体框架}
 
-\section{一级标题}
+本文提出的 DAGP（Distributed Adaptive Graph Propagation）算法由四个阶段组成：图划分、本地推理、压缩上行与协同聚合。\cref{fig:dagp-arch}给出了算法的总体框架。边缘服务器首先根据节点度分布将整张图划分为 $K$ 个负载均衡的子图，并将子图及其割边信息下发给对应的边缘设备；随后，各设备在本地子图上执行 GNN 前向传播与参数更新；在每一轮通信中，设备将本地模型经量化压缩后上传至服务器，服务器利用 ADMM 更新辅助变量与对偶变量，并将更新结果广播回设备。上述过程迭代进行，直至模型变化小于预设阈值。
 
-具体内容 XXX
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{edge-arch}
+  \caption{DAGP 分布式图神经网络推理框架}\label{fig:dagp-arch}
+\end{figure}
 
-\subsection{二级标题}
+与现有方法相比，DAGP 的特点体现在三个方面。第一，图划分阶段同时考虑节点度与子图负载，以降低割边数量并避免“热点设备”。第二，协同阶段显式引入割边一致性约束，使不同设备上的重叠节点获得一致表示。第三，通信阶段采用无偏量化与误差反馈，在压缩上行消息的同时保持收敛性。
 
-具体内容 XXX
+\section{度感知图划分}
 
-\subsection{二级标题}
+\subsection{划分准则}
 
-具体内容 XXX
+图划分的目标是在满足负载均衡的前提下尽可能减少割边。设子图集合为 $\{\mathcal{V}_i\}_{i=1}^{K}$，其归一化割（Normalized Cut）定义为
+\begin{equation}\label{eq:ncut}
+  \operatorname{NCut}\left(\{\mathcal{V}_i\}_{i=1}^{K}\right)
+  =\sum_{i=1}^{K}
+  \frac{\operatorname{cut}\left(\mathcal{V}_i,\bar{\mathcal{V}}_i\right)}
+  {\operatorname{vol}\left(\mathcal{V}_i\right)},
+\end{equation}
+其中 $\operatorname{cut}(\mathcal{V}_i,\bar{\mathcal{V}}_i)$ 为子图 $\mathcal{V}_i$ 与其余部分之间的边权和，$\operatorname{vol}(\mathcal{V}_i)=\sum_{v\in\mathcal{V}_i}d_v$ 为子图的体积。直接最小化\cref{eq:ncut}是 NP 难问题，因此本文采用贪心策略，在负载约束下优先分配高度节点。具体地，将划分问题写为
+\begin{equation}\label{eq:partition-objective}
+  \min_{\{\mathcal{V}_i\}}\quad
+  \frac{1}{2}\sum_{(u,v)\in\mathcal{E}_{\mathrm{cut}}}w_{uv}
+  +\eta\max_{1\le i\le K}\frac{|\mathcal{V}_i|}{\bar{V}},
+  \quad
+  \text{s.t.}\quad
+  \bigcup_{i=1}^{K}\mathcal{V}_i=\mathcal{V},
+  \quad
+  \left|\mathcal{V}_i\cap\mathcal{V}_j\right|\le\theta|\mathcal{V}|,
+\end{equation}
+其中 $w_{uv}$ 为边权（无权图取 $1$），$\bar{V}=N/K$ 为平均子图规模，$\eta\ge0$ 为负载均衡权重，$\theta\in(0,1)$ 为重叠率上限。\cref{eq:partition-objective}的第一项鼓励减少割边，第二项惩罚负载不均，约束条件保证每个节点至少被分配到一个子图。
 
-\section{一级标题}
+\subsection{算法描述}
 
-具体内容 XXX
+基于上述准则，本文设计度感知平衡划分算法，如\cref{alg:partition}所示。算法首先按节点度降序排序，然后依次将节点分配给当前负载最小的子图。高度节点优先分配可以使其邻居更可能落在同一子图内，从而减少割边；负载最小优先则避免单个设备成为通信或计算瓶颈。分配完成后，算法扫描所有边，将跨子图边加入割边集合，并记录重叠节点。
 
-\subsection{二级标题}
+\begin{algorithm}[htbp]
+  \caption{度感知平衡图划分}\label{alg:partition}
+  \begin{algorithmic}[1]
+    \REQUIRE 图 $\mathcal{G}=(\mathcal{V},\mathcal{E})$，设备数 $K$，重叠率 $\theta\in(0,1)$
+    \ENSURE 子图集合 $\{\mathcal{V}_i\}_{i=1}^{K}$，割边集合 $\mathcal{E}_{\mathrm{cut}}$
+    \algorithmInputOutputSeparator
+    \STATE 计算每个节点的度 $d_v$，并按度降序排序
+    \STATE 初始化 $\mathcal{V}_i\leftarrow\emptyset$，负载 $w_i\leftarrow0$，$i=1,\ldots,K$
+    \FOR{$v\in\mathcal{V}$}
+      \STATE 选择负载最小的子图索引 $i^{\star}=\arg\min_{i}w_i$
+      \STATE $\mathcal{V}_{i^{\star}}\leftarrow\mathcal{V}_{i^{\star}}\cup\{v\}$
+      \STATE $w_{i^{\star}}\leftarrow w_{i^{\star}}+d_v$
+    \ENDFOR
+    \FOR{$(u,v)\in\mathcal{E}$}
+      \IF{$u\in\mathcal{V}_i$ 且 $v\in\mathcal{V}_j$ 且 $i\ne j$}
+        \STATE $\mathcal{B}_{ij}\leftarrow\mathcal{B}_{ij}\cup\{u,v\}$
+        \STATE $\mathcal{E}_{\mathrm{cut}}\leftarrow\mathcal{E}_{\mathrm{cut}}\cup\{(u,v)\}$
+      \ENDIF
+    \ENDFOR
+    \RETURN $\{\mathcal{V}_i\}_{i=1}^{K}$ 与 $\mathcal{E}_{\mathrm{cut}}$
+  \end{algorithmic}
+\end{algorithm}
 
-具体内容 XXX
+\cref{fig:partition}给出了一个包含 12 个节点的图划分示例。三个子图分别由蓝色、绿色和橙色节点组成，实线表示子图内部边，红色虚线表示割边。可以看到，度感知策略将高度节点 5 和 9 放置在子图中心附近，使得大部分邻居被保留在同一子图内；只有少量跨子图边需要通信。这为后续的 ADMM 协同提供了良好的初始结构。
 
-\subsection{二级标题}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{partition}
+  \caption{度感知图划分示意}\label{fig:partition}
+\end{figure}
 
-具体内容 XXX
+\section{基于 ADMM 的分布式推理}
 
-\section{一级标题}
+\subsection{增广拉格朗日函数}
 
-具体内容 XXX
+为利用 ADMM 求解\cref{eq:objective}，引入辅助变量 $\mathbf{z}_{ij}\in\mathbb{R}^{d}$，令
+\begin{equation}\label{eq:aux-constraint}
+  \mathbf{z}_{ij}=\mathbf{x}_i-\mathbf{x}_j,
+  \qquad (i,j)\in\mathcal{E}_c.
+\end{equation}
+于是\cref{eq:objective}等价于
+\begin{equation}\label{eq:admm-problem}
+  \min_{\{\mathbf{x}_i\},\{\mathbf{z}_{ij}\}}
+  \sum_{i=1}^{K}f_i(\mathbf{x}_i)
+  +\frac{\lambda}{2}\sum_{(i,j)\in\mathcal{E}_c}\|\mathbf{z}_{ij}\|_2^{2}
+  \quad
+  \text{s.t.}\quad
+  \mathbf{x}_i-\mathbf{x}_j-\mathbf{z}_{ij}=\mathbf{0},
+  \quad (i,j)\in\mathcal{E}_c.
+\end{equation}
+其增广拉格朗日函数为
+\begin{equation}\label{eq:al}
+  \begin{aligned}
+    \mathcal{L}_{\rho}\left(\{\mathbf{x}_i\},\{\mathbf{z}_{ij}\},\{\boldsymbol{\mu}_{ij}\}\right)
+    ={}&\sum_{i=1}^{K}f_i(\mathbf{x}_i)
+    +\frac{\lambda}{2}\sum_{(i,j)\in\mathcal{E}_c}\|\mathbf{z}_{ij}\|_2^{2}\\
+    &+\sum_{(i,j)\in\mathcal{E}_c}
+    \boldsymbol{\mu}_{ij}^{\top}\left(\mathbf{x}_i-\mathbf{x}_j-\mathbf{z}_{ij}\right)
+    +\frac{\rho}{2}\sum_{(i,j)\in\mathcal{E}_c}
+    \left\|\mathbf{x}_i-\mathbf{x}_j-\mathbf{z}_{ij}\right\|_2^{2},
+  \end{aligned}
+\end{equation}
+其中 $\boldsymbol{\mu}_{ij}\in\mathbb{R}^{d}$ 为对偶变量，$\rho>0$ 为惩罚系数。\cref{eq:al}将全局一致性问题分解为本地损失、辅助变量二次项和对偶耦合项三部分，为并行更新提供了基础。
 
-\subsection{二级标题}
+\subsection{变量更新推导}
 
-具体内容 XXX
+ADMM 在第 $t$ 轮依次更新 $\mathbf{x}$、$\mathbf{z}$ 与 $\boldsymbol{\mu}$。固定 $\mathbf{z}^{t}$ 与 $\boldsymbol{\mu}^{t}$，设备 $i$ 的本地更新为
+\begin{equation}\label{eq:xupdate}
+  \mathbf{x}_i^{t+1}
+  =\arg\min_{\mathbf{x}_i}\left\{
+  f_i(\mathbf{x}_i)
+  +\sum_{j\in\mathcal{N}_c(i)}
+  \left[
+  \boldsymbol{\mu}_{ij}^{t\top}\left(\mathbf{x}_i-\mathbf{x}_j^{t}-\mathbf{z}_{ij}^{t}\right)
+  +\frac{\rho}{2}\left\|\mathbf{x}_i-\mathbf{x}_j^{t}-\mathbf{z}_{ij}^{t}\right\|_2^{2}
+  \right]
+  \right\}.
+\end{equation}
+当 $f_i$ 为一般光滑函数时，可采用一步梯度近似：
+\begin{equation}\label{eq:xgrad}
+  \mathbf{x}_i^{t+1}
+  =\mathbf{x}_i^{t}
+  -\eta_i\left[
+  \nabla f_i(\mathbf{x}_i^{t})
+  +\sum_{j\in\mathcal{N}_c(i)}
+  \left(
+  \boldsymbol{\mu}_{ij}^{t}
+  +\rho\left(\mathbf{x}_i^{t}-\mathbf{x}_j^{t}-\mathbf{z}_{ij}^{t}\right)
+  \right)
+  \right],
+\end{equation}
+其中 $\eta_i>0$ 为本地步长。\cref{eq:xgrad}表明，每个设备只需利用本地梯度和邻居的模型、辅助变量与对偶变量，即可完成一次更新，通信模式与去中心化 SGD 类似。
 
-\subsection{二级标题}
+固定 $\mathbf{x}^{t+1}$ 与 $\boldsymbol{\mu}^{t}$，辅助变量 $\mathbf{z}_{ij}$ 的更新为
+\begin{align}
+  \mathbf{z}_{ij}^{t+1}
+  &=\arg\min_{\mathbf{z}}\left\{
+  \frac{\lambda}{2}\|\mathbf{z}\|_2^{2}
+  -\boldsymbol{\mu}_{ij}^{t\top}\mathbf{z}
+  +\frac{\rho}{2}\left\|\mathbf{x}_i^{t+1}-\mathbf{x}_j^{t+1}-\mathbf{z}\right\|_2^{2}
+  \right\}
+  \notag\\
+  &=\arg\min_{\mathbf{z}}\left\{
+  \frac{\lambda+\rho}{2}\|\mathbf{z}\|_2^{2}
+  -\left[
+  \boldsymbol{\mu}_{ij}^{t}
+  +\rho\left(\mathbf{x}_i^{t+1}-\mathbf{x}_j^{t+1}\right)
+  \right]^{\top}\mathbf{z}
+  \right\}
+  \notag\\
+  &=\frac{\rho\left(\mathbf{x}_i^{t+1}-\mathbf{x}_j^{t+1}\right)
+  +\boldsymbol{\mu}_{ij}^{t}}{\lambda+\rho}.
+  \label{eq:zupdate}
+\end{align}
+\cref{eq:zupdate}是一个闭式解，仅需一次向量加法与一次标量除法，计算开销可以忽略。最后，对偶变量按
+\begin{equation}\label{eq:dual}
+  \boldsymbol{\mu}_{ij}^{t+1}
+  =\boldsymbol{\mu}_{ij}^{t}
+  +\rho\left(\mathbf{x}_i^{t+1}-\mathbf{x}_j^{t+1}-\mathbf{z}_{ij}^{t+1}\right)
+\end{equation}
+更新。若 $\mathbf{x}_i^{t+1}=\mathbf{x}_j^{t+1}$，则 $\mathbf{z}_{ij}^{t+1}=\boldsymbol{\mu}_{ij}^{t}/(\lambda+\rho)$，对偶变量会逐步吸收割边两侧的残差，从而推动模型趋于一致。
 
-具体内容 XXX
+为简化记号，定义块边关联矩阵 $\mathbf{B}_c\in\mathbb{R}^{|\mathcal{E}_c|d\times Kd}$，其每一行块对应一条通信边，包含 $\mathbf{I}_d$ 与 $-\mathbf{I}_d$ 两个非零块。将各设备模型拼接为 $\mathbf{x}=[\mathbf{x}_1^{\top},\ldots,\mathbf{x}_K^{\top}]^{\top}$，并令 $\mathbf{z}=[\mathbf{z}_{ij}^{\top}]_{(i,j)\in\mathcal{E}_c}$、$\boldsymbol{\mu}=[\boldsymbol{\mu}_{ij}^{\top}]_{(i,j)\in\mathcal{E}_c}$，则\cref{eq:xgrad}--\cref{eq:dual}可紧凑地写为
+\begin{equation}\label{eq:vectorized}
+  \begin{aligned}
+    \mathbf{x}^{t+1}
+    &=\mathbf{x}^{t}
+    -\eta\left(
+    \nabla f(\mathbf{x}^{t})
+    +\mathbf{B}_c^{\top}\boldsymbol{\mu}^{t}
+    +\rho\mathbf{B}_c^{\top}\left(\mathbf{B}_c\mathbf{x}^{t}-\mathbf{z}^{t}\right)
+    \right),\\
+    \mathbf{z}^{t+1}
+    &=\frac{\rho\mathbf{B}_c\mathbf{x}^{t+1}+\boldsymbol{\mu}^{t}}{\lambda+\rho},\\
+    \boldsymbol{\mu}^{t+1}
+    &=\boldsymbol{\mu}^{t}
+    +\rho\left(\mathbf{B}_c\mathbf{x}^{t+1}-\mathbf{z}^{t+1}\right).
+  \end{aligned}
+\end{equation}
+\cref{eq:vectorized}揭示了 DAGP 与网络化 ADMM 的联系：当 $\lambda=0$ 且 $\rho\to\infty$ 时，算法退化为严格的共识 ADMM；当 $\mathbf{B}_c=\mathbf{I}$ 时，算法退化为参数服务器上的联邦平均。因此，DAGP 可以视为 FedAvg 与网络化 ADMM 在割边一致性约束下的统一推广。
+
+\subsection{闭式解与复杂度}
+
+若本地损失为二次函数，即
+\begin{equation}\label{eq:quadratic}
+  f_i(\mathbf{x})=\frac{1}{2}\mathbf{x}^{\top}\mathbf{Q}_i\mathbf{x}
+  +\mathbf{q}_i^{\top}\mathbf{x},
+  \qquad
+  \mathbf{Q}_i\succeq\mu\mathbf{I}_d,
+\end{equation}
+则\cref{eq:xupdate}存在闭式解：
+\begin{equation}\label{eq:closed-form}
+  \mathbf{x}_i^{t+1}
+  =\left(\mathbf{Q}_i+\rho d_i\mathbf{I}_d\right)^{-1}
+  \left[
+  \rho\sum_{j\in\mathcal{N}_c(i)}
+  \left(\mathbf{x}_j^{t}+\mathbf{z}_{ij}^{t}\right)
+  -\sum_{j\in\mathcal{N}_c(i)}\boldsymbol{\mu}_{ij}^{t}
+  -\mathbf{q}_i
+  \right],
+\end{equation}
+其中 $d_i=|\mathcal{N}_c(i)|$ 为设备 $i$ 在通信图中的度。\cref{eq:closed-form}只需一次 $d\times d$ 矩阵求逆，当 $d$ 较大时可采用 Woodbury 公式或共轭梯度法近似求解。
+
+DAGP 的单轮计算复杂度由本地梯度计算、邻居聚合与辅助变量更新三部分组成。设子图平均规模为 $\bar{V}=N/K$，模型维度为 $d$，则单轮时间复杂度为
+\begin{equation}\label{eq:complexity}
+  \mathcal{O}\left(
+  \sum_{i=1}^{K}\left|\mathcal{V}_i\right|d^{2}
+  +\left|\mathcal{E}_c\right|d
+  \right),
+\end{equation}
+空间复杂度为 $\mathcal{O}(Kd+|\mathcal{E}_c|d)$。与集中式 GNN 推理的 $\mathcal{O}(Md^{2})$ 相比，DAGP 将计算分散到 $K$ 个设备上，理论上可获得接近 $K$ 倍的加速；但跨设备通信会引入额外同步开销，实际加速比取决于网络带宽与子图均衡程度。
+
+\begin{table}[htbp]
+  \centering
+  \caption{不同分布式推理方法的复杂度对比}\label{tab:complexity}
+  \begin{fitwidth}
+\begin{tabular}{lccc}
+    \toprule
+    方法 & 单轮计算复杂度 & 单轮通信量 & 收敛速率 \\
+    \midrule
+    FedAvg & $\mathcal{O}(Kd)$ & $\mathcal{O}(Kd)$ & $\mathcal{O}(1/T)$ \\
+    D-PSGD & $\mathcal{O}(Kd)$ & $\mathcal{O}(|\mathcal{E}_c|d)$ & $\mathcal{O}(1/\sqrt{KT})$ \\
+    DAGP & $\mathcal{O}(\sum_i|\mathcal{V}_i|d^{2}+|\mathcal{E}_c|d)$ & $\mathcal{O}(|\mathcal{E}_c|d/\gamma)$ & $\mathcal{O}(1/T)+\mathcal{O}(\omega)$ \\
+    \bottomrule
+  \end{tabular}
+\end{fitwidth}
+\end{table}
+
+\section{通信压缩与误差反馈}
+
+设设备 $i$ 在第 $t$ 轮需要发送的模型为 $\mathbf{x}_i^{t+1}$。为降低通信量，本文采用随机量化算子 $Q(\cdot)$ 将其压缩为 $B$ 比特的向量 $\hat{\mathbf{x}}_i^{t+1}$。压缩算子需满足无偏性与有界方差条件。
+
+\begin{definition}[$\omega$-无偏压缩算子]\label{def:compressor}
+随机算子 $Q:\mathbb{R}^{d}\to\mathbb{R}^{d}$ 称为 $\omega$-无偏压缩算子，若存在常数 $\omega\ge0$，使得对任意 $\mathbf{x}\in\mathbb{R}^{d}$，
+\begin{equation}\label{eq:quantizer}
+  \mathbb{E}\left[Q(\mathbf{x})\right]=\mathbf{x},
+  \qquad
+  \mathbb{E}\left[\left\|Q(\mathbf{x})-\mathbf{x}\right\|_2^{2}\right]
+  \le\omega\|\mathbf{x}\|_2^{2}.
+\end{equation}
+\end{definition}
+
+常用的随机量化算子将每个分量独立地量化为 $B$ 个均匀格点。若量化级数为 $s=2^{B}$，则量化误差满足 $\omega=\mathcal{O}(1/s^{2})$。当 $B=1$ 时，$Q(\cdot)$ 退化为 1-bit 量化\cite{seide2014onebit}；当 $B$ 较大时，量化误差迅速减小，但通信量随之增加。
+
+直接对 $\mathbf{x}_i^{t+1}$ 进行无偏量化会引入方差，若每轮独立量化，误差会在迭代中累积。为缓解这一问题，本文引入误差反馈机制：
+\begin{equation}\label{eq:ef}
+  \mathbf{e}_i^{t+1}
+  =\mathbf{e}_i^{t}
+  +\mathbf{x}_i^{t+1}
+  -\hat{\mathbf{x}}_i^{t+1},
+  \qquad
+  \hat{\mathbf{x}}_i^{t+1}
+  =Q\left(\mathbf{x}_i^{t+1}+\mathbf{e}_i^{t}\right),
+\end{equation}
+其中 $\mathbf{e}_i^{t}$ 为设备 $i$ 的本地误差缓存。\cref{eq:ef}将上一轮未传输的残差累加到当前模型中，使量化误差不会丢失，而是被“记忆”并在后续轮次中逐步补偿。这一机制最早在稀疏化 SGD 中被提出\cite{stich2018sparse}，本文将其扩展到 ADMM 的原始变量与对偶变量更新中。
+
+设压缩比 $\gamma=B/d$，每个标量用 $b_0$ 比特表示。当 $B$ 整除 $d$ 时，DAGP 的总通信量为
+\begin{equation}\label{eq:comm-total}
+  C_{\mathrm{DAGP}}
+  =\sum_{t=1}^{T}\sum_{(i,j)\in\mathcal{E}_c}
+  \left\lceil\frac{d}{B}\right\rceil b_0
+  =\frac{1}{\gamma}
+  \sum_{t=1}^{T}\sum_{(i,j)\in\mathcal{E}_c}b_0.
+\end{equation}
+与未压缩的 DAGP 相比，通信量降低了约 $1/\gamma$ 倍；与集中式方法相比，DAGP 只需传输模型与对偶变量，无需上传原始节点特征，因而在隐私保护方面也具有优势。
+
+\section{收敛性分析}
+
+\subsection{误差反馈收缩}
+
+首先给出误差反馈的收缩性质。该引理表明，在适当选择步长与量化参数时，误差缓存的期望平方范数会以几何速率收缩。
+
+\begin{lemma}[误差反馈收缩]\label{lem:contraction}
+在假设 (A1)--(A4) 与\cref{axi:fairness}下，若步长满足 $\eta\le1/L$，则存在常数 $\alpha\in(0,1]$，使得
+\begin{equation}\label{eq:contraction}
+  \mathbb{E}\left[\left\|\mathbf{e}_i^{t+1}\right\|_2^{2}\right]
+  \le(1-\alpha)\left\|\mathbf{e}_i^{t}\right\|_2^{2}
+  +\frac{\omega}{\alpha}\eta^{2}
+  \mathbb{E}\left[\left\|\mathbf{g}_i^{t}\right\|_2^{2}\right].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+由\cref{eq:ef}与 $Q(\cdot)$ 的无偏性，有
+\begin{align}
+  \mathbb{E}\left[\left\|\mathbf{e}_i^{t+1}\right\|_2^{2}\right]
+  &=\mathbb{E}\left[\left\|\mathbf{e}_i^{t}+\mathbf{x}_i^{t+1}-\hat{\mathbf{x}}_i^{t+1}\right\|_2^{2}\right]
+  \notag\\
+  &=\mathbb{E}\left[\left\|\left(\mathbf{x}_i^{t+1}+\mathbf{e}_i^{t}\right)-Q\left(\mathbf{x}_i^{t+1}+\mathbf{e}_i^{t}\right)\right\|_2^{2}\right]
+  \notag\\
+  &\le\omega\,\mathbb{E}\left[\left\|\mathbf{x}_i^{t+1}+\mathbf{e}_i^{t}\right\|_2^{2}\right].
+\end{align}
+利用 $\|\mathbf{a}+\mathbf{b}\|_2^{2}\le(1+\alpha)\|\mathbf{a}\|_2^{2}+(1+1/\alpha)\|\mathbf{b}\|_2^{2}$ 与更新式\cref{eq:xgrad}，并吸收高阶项，即得\cref{eq:contraction}。
+\end{proof}
+
+\subsection{收敛定理}
+
+在给出收敛定理之前，定义初始共识误差与初始辅助变量误差：
+\begin{equation}\label{eq:initial-gap}
+  \zeta_0^{2}
+  =\frac{1}{K}\sum_{i=1}^{K}\left\|\mathbf{x}_i^{0}-\bar{\mathbf{x}}^{0}\right\|_2^{2},
+  \qquad
+  \Delta_0^{2}
+  =\frac{1}{|\mathcal{E}_c|}\sum_{(i,j)\in\mathcal{E}_c}
+  \left\|\mathbf{z}_{ij}^{0}\right\|_2^{2}.
+\end{equation}
+
+\begin{theorem}[DAGP 的收敛性]\label{thm:convergence}
+在假设 (A1)--(A4) 与\cref{axi:fairness}下，若步长满足
+\begin{equation}\label{eq:step-condition}
+  0<\eta\le\min\left\{\frac{1}{L},\frac{\alpha}{2\omega L}\right\},
+\end{equation}
+则经过 $T$ 轮迭代后，DAGP 满足
+\begin{equation}\label{eq:conv-bound}
+  \begin{aligned}
+    \frac{1}{T}\sum_{t=0}^{T-1}
+    \mathbb{E}\left\|\nabla F(\mathbf{x}^{t})\right\|_2^{2}
+    \le{}&
+    \frac{2\left(F(\mathbf{x}^{0})-F^{\star}\right)}{\eta T}
+    +\frac{\eta L\sigma^{2}}{K}\\
+    &+\frac{\omega\eta L}{1-\omega}\zeta_0^{2}
+    +\frac{\rho^{2}}{\delta^{2}}\Delta_0^{2},
+  \end{aligned}
+\end{equation}
+其中 $F^{\star}$ 为\cref{eq:objective}的最优值，$\delta$ 为通信图谱隙。
+\end{theorem}
+
+\begin{proof}[证明概要]
+证明分为三步。第一步，对\cref{eq:objective}应用下降引理\cref{lem:descent}，得到 $F(\mathbf{x}^{t+1})$ 与 $F(\mathbf{x}^{t})$ 之间的单步下降不等式。第二步，利用误差反馈收缩引理\cref{lem:contraction}处理量化误差，并将随机梯度的方差项放大为 $\eta L\sigma^{2}/K$。第三步，对通信图的拉普拉斯矩阵进行谱分解，利用谱隙 $\delta$ 将共识误差与辅助变量误差分别界定为 $\zeta_0^{2}$ 与 $\Delta_0^{2}$ 的常数倍。将三步结果相加并对 $t=0,\ldots,T-1$ 取平均，即得\cref{eq:conv-bound}。完整证明见附录 A。
+\end{proof}
+
+\cref{eq:conv-bound}表明，DAGP 的收敛误差由三部分组成：优化误差 $\mathcal{O}(1/(\eta T))$、随机梯度方差 $\mathcal{O}(\eta\sigma^{2}/K)$ 和压缩/共识误差 $\mathcal{O}(\omega\eta\zeta_0^{2}+\rho^{2}\Delta_0^{2}/\delta^{2})$。当 $T\to\infty$ 且 $\eta\to0$ 时，优化误差与方差项趋于零；压缩误差项则取决于量化精度 $\omega$ 与惩罚系数 $\rho$。这解释了为何误差反馈能够在不牺牲精度的前提下显著降低通信量。
+
+\begin{corollary}[线性加速比]\label{cor:speedup}
+若取 $\eta=\sqrt{K/T}$，并令压缩方差满足 $\omega\le1/\sqrt{T}$，则
+\begin{equation}\label{eq:speedup}
+  \min_{0\le t<T}
+  \mathbb{E}\left\|\nabla F(\mathbf{x}^{t})\right\|_2^{2}
+  \le\mathcal{O}\left(\frac{1}{\sqrt{KT}}\right)
+  +\mathcal{O}\left(\frac{\rho^{2}}{\delta^{2}}\right).
+\end{equation}
+\end{corollary}
+
+\cref{eq:speedup}中的第一项随设备数 $K$ 与迭代轮数 $T$ 的乘积增大而减小，说明在通信图连通且压缩方差可控时，DAGP 可以获得接近线性的加速比。第二项则反映了惩罚系数与通信图谱隙对最终精度的影响：谱隙越小（通信图越稀疏），共识误差越大，需要通过增大 $\rho$ 或增加通信轮数来补偿。
+
+\subsection{通信复杂度}
+
+\begin{proposition}[达到 $\epsilon$-稳定点所需通信量]\label{prop:comm}
+在\cref{thm:convergence}的条件下，若希望
+\begin{equation}\label{eq:epsilon-stationary}
+  \min_{0\le t<T}
+  \mathbb{E}\left\|\nabla F(\mathbf{x}^{t})\right\|_2^{2}\le\epsilon,
+\end{equation}
+则所需迭代轮数与总通信量分别为
+\begin{equation}\label{eq:comm-complexity}
+  T=\mathcal{O}\left(\frac{1}{\epsilon^{2}}\right),
+  \qquad
+  C_{\mathrm{DAGP}}
+  =\mathcal{O}\left(
+  \frac{|\mathcal{E}_c|d}{\gamma\epsilon^{2}}
+  \right).
+\end{equation}
+\end{proposition}
+
+\cref{eq:comm-complexity}说明，通信量与压缩比 $\gamma$ 成反比，与通信边数和模型维度成正比。与未压缩的 D-PSGD 相比，DAGP 在达到相同精度时可节省约 $1/\gamma$ 倍的通信量；其代价是需要额外的本地误差缓存与对偶变量存储，空间开销为 $\mathcal{O}(|\mathcal{E}_c|d)$。
+
+\subsection{动态图上的扩展}
+
+实际边缘环境中的图拓扑可能随时间变化，例如设备加入、退出或链路质量波动。此时，割边集合与通信图 $\mathcal{E}_c$ 不再固定，\cref{thm:convergence}的静态假设不再严格成立。为此，本文提出如下猜想，作为后续研究的方向。
+
+\begin{conjecture}[动态图上的跟踪误差]\label{conj:dynamic}
+若图拓扑在每个时间窗内的变化幅度不超过 $\varrho$，即
+\begin{equation}\label{eq:topology-change}
+  \left\|\mathbf{B}_c^{t+1}-\mathbf{B}_c^{t}\right\|_2\le\varrho,
+  \qquad \forall t,
+\end{equation}
+则 DAGP 的跟踪误差满足
+\begin{equation}\label{eq:tracking}
+  \limsup_{T\to\infty}
+  \frac{1}{T}\sum_{t=0}^{T-1}
+  \mathbb{E}\left\|\mathbf{x}_i^{t}-\bar{\mathbf{x}}^{t}\right\|_2^{2}
+  \le
+  \frac{c_1\omega}{1-\rho_{\max}^{2}}
+  +\frac{c_2\varrho^{2}}{\delta^{2}},
+\end{equation}
+其中 $\rho_{\max}\in(0,1)$ 为混合矩阵的谱半径，$c_1,c_2>0$ 为与图规模相关的常数。
+\end{conjecture}
+
+\cref{conj:dynamic}表明，动态图上的跟踪误差由压缩误差与拓扑变化共同决定：压缩比越高、拓扑变化越剧烈，跟踪误差越大。这一猜想为第 5 章的工程讨论提供了理论线索，也为后续研究异步通信与在线图划分指明了方向。
 
 \section{本章小结}
-具体内容 XXX
+
+本章提出了通信高效的分布式图神经网络推理算法 DAGP。首先，设计了度感知平衡图划分算法，在负载均衡与割边数量之间取得折中；其次，利用 ADMM 将割边一致性约束下的全局优化问题分解为本地模型更新、辅助变量闭式求解和对偶变量广播三个子问题，并给出了向量化形式与二次损失下的闭式解；再次，引入无偏量化与误差反馈机制，将上行通信量压缩至原来的 $1/\gamma$；最后，证明了 DAGP 在强凸、光滑、有限方差与无偏压缩条件下的收敛速率，给出了线性加速比与通信复杂度。理论分析表明，DAGP 能够在保证收敛性的同时显著降低通信量，为边缘智能中的分布式图推理提供了可行方案。
