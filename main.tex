@@ -1,0 +1,594 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Run mode: pdfLaTeX
+% !TeX program = pdflatex
+%  !Mode: "Tex:Utf-8"
+%  Copyright UWC&IoT@NWNU
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[a4paper,12pt,openany,twoside]{book}
+
+% 样式、宏包、页面、字体、自定义宏全部集中于样式文件
+\usepackage{nwnuthesis}
+
+%===========================================================================
+% 论文基本信息（封面、摘要、关键词）
+%===========================================================================
+
+% ---- 封面信息 ----
+\thesisIndex{
+  classificationNumber = {},       % 分类号
+  udcNumber            = {},       % UDC
+  confidentialityLevel = {},       % 密级
+  documentNumber       = 10736,    % 编号
+}
+
+\chineseTitle{基于关系的机器学习表征在软件工程中的应用：几何、拓扑和因果}
+\englishTitle{Multi-source Optimal Scheduling and Information Timeliness for 6G Internet of Things System}
+
+% 二选一：专硕信息块（注释掉后启用下面的学硕块）
+\AuthorInformationForProfessionalDegree{
+  authorName                    = 李伟明,
+  supervisorName                = 张伟明~~教授,
+  practiceSupervisorName        = 王伟明~~高级工程师,
+  practiceSupervisorNameEnglish = Senior Engineer Wang Weimin,
+  degreeCategory                = 电子信息,
+  degreeField                   = 计算机技术,
+  authorNameEnglish             = Li Weiming,
+  supervisorNameEnglish         = Professor Zhang Weiming,
+  degreeNameEnglish             = Master of Electronic Information / Education,
+  specialProgram                = {},
+}
+
+% 学硕信息块（与上面的专硕二选一）
+% \AuthorInformationForAcademicDegree{
+%   authorName            = 李伟明,
+%   supervisorName        = 张伟明~~教授,
+%   disciplineAndMajor    = 数学、基础数学,
+%   researchDirection     = 偏微分方程,
+%   authorNameEnglish     = Li Weiming,
+%   supervisorNameEnglish = Professor Zhang Weiming,
+%   degreeNameEnglish     = Master of Science,
+%   specialProgram        = {},
+% }
+\thesisDate{2026-05-30}            % 封面日期（yyyy-mm-dd）
+
+% ---- 原创性声明与版权使用授权书 ----
+\setupDeclarationPages
+
+%===========================================================================
+% 正文
+%===========================================================================
+\begin{document}
+\frontmatter
+\makeCover                              % 封面、英文内封、原创性声明、版权授权书
+
+%=======================================================
+% 中文摘要
+%=======================================================
+\chapter*{摘\quad 要}
+\begin{chineseAbstract}
+摘要内容，用宋体小 4 号字，两端对齐，左缩进 2 个汉字符，行距为固定值 20 磅，段前空 0 磅，段后空 0
+磅。论文摘要中不应出现图片、图表、表格或其他插图材料。论文关键词是为了文献标引工作从论文中选取出来用以表示全文主题内容信息的单词或术语，3-7
+个，用宋体小 4 号字，每个关键词之间用分号间隔，两端对齐。
+
+摘要是论文内容的高度概括，应具有独立性和自含性，即不阅读论文的全文，就能获得必要的信息。摘要应包括本论文的目的、主要研究内容、研究方法、创造性成果及其理论与实际意义。
+摘要中不宜使用公式、化学结构式、图表和非公知公用的符号与术语，不标注引用文献编号，同时避免将摘要写成目录式的内容介绍。
+
+论文的摘要，是对论文研究内容的高度概括，其他人会根据摘要检索一篇学位论文，因此摘要应包括：对问题及研究目的的描述、对使用的方法和研究过程进行的简要介绍、对研究结论的简要概括等内容。摘要应具有独立性、自明性，应是一篇简短但意义完整的文章。
+
+通过阅读论文摘要，读者应该能够对论文的研究方法及结论有一个整体性的了解，因此摘要的写法应力求精确简明。论文摘要切忌写成全文的提纲，尤其要避免“第
+1 章……；第 2 章……；……”这样的陈述方式。
+
+\chineseKeywords{关键词 1；关键词 2； ……；关键词 5；关键词 6}
+\end{chineseAbstract}
+
+%=======================================================
+% 英文摘要
+%=======================================================
+\chapter*{\englishAbstractTitle}
+\begin{englishAbstract}
+Externally pressurized gas bearing has been widely used in the field of
+aviation, semiconductor, weave, and measurement apparatus because of its
+advantage of high accuracy, little friction, low heat distortion, long
+life-span, and no pollution. In this thesis, based on the domestic and overseas
+researching……
+
+\englishKeywords{keyword 1; keyword 2; keyword 3; ……; keyword 6}
+\end{englishAbstract}
+
+\makeTableOfContents                    % 目录
+
+%-------------------------------------------------------------------------
+% 正文各章
+%-------------------------------------------------------------------------
+\mainmatter
+
+\chapter{绪\quad 论}
+
+\section{研究背景与意义}
+
+随着移动互联网的广泛部署，智能终端结合各项计算机技术的迅猛发展，基于位置的服务也顺应了时代的发展，位置服务已经成为了人们生活中必不可少的一部分，因此研究人员相继提出了基于无线保真技术
+(Wireless-Fidelity，Wi-Fi)、蓝牙、超宽带技术（Ultra-Wideband，UWB）、射频识别技术（Radio
+Frequency Identification，RFID）等不同的方法尝试在室内环境下提供定位服务。
+
+位置，与人类社会的生产生活息息相关。自 2010
+年以来，伴随传统网络向物理世界延伸的大趋势，位置信息成为物联网最基础的感知信息，是沟通物理世界和数字世界的桥梁。近年来，移动互联网的异军突起，也令位置信息的关键作用愈发凸显。
+
+\section{国内外研究现状分析}
+
+毫无疑问，未来全球性的室内定位服务一定会出现。但今天，室内定位在技术上最终花落谁家，在商业上又将鹿死谁手，都还不得而知。人们憧憬着物联网世界以及即将开启的工业
+4.0 时代中“一切皆可感知、一切皆可定位”的美好景象，同时也面临着目前各家定位技术各据一方占“楼”为王的尴尬现实。表 1-1
+列举分析了一些室内定位技术的特点，根据表 1-1 的内，多个角度介绍不同技术，对比得出各自的特点。
+
+\section{图、表、公式、算法等的说明}
+
+下面是关于图、表、公式和算法的详细说明。
+
+\subsection{图的说明}
+
+图要求清晰，最好为矢量图（PDF 和 EPS 格式），图中文字最好用中文。
+
+如图\ref{Fig1-1}所示，WSN
+是一个包含了传感节点和路由节点两类型节点的网络，这些传感器节点是自治的，并且规模较小。在典型的传感器网络部署结构中，BS
+负责从传感器节点收集数据后进行处理。这些部署的传感器节点根据单个事件向路由节点转发数据，将这些信息转发至路由节点或下一个中继节点，并进行处理和聚合。它可以被放置在一个特定的环境中，用来监测诸如风速，温度，土壤
+pH 值，二氧化碳浓度等的变化。这些网络收集和处理来自传感器节点的数据，然后通过因特网将其传输至用户。
+
+\begin{figure}[htbp]
+  \vspace*{6pt}
+  \centering
+  \includegraphics[width=0.75\textwidth]{1-1}
+  \caption{无线传感器网络体系结构}\label{Fig1-1}
+  \vspace*{10pt}
+\end{figure}
+
+\begin{figure}[htbp]
+  \vspace*{6pt}
+  \centering
+  \subfigure[ ${\rho _1} + {\rho _2} = 3$ ]{\label{fig:subfig:1-2a}
+    \includegraphics[width=0.48\textwidth]{1-2a.pdf}}
+  \vspace{1pt}
+  \subfigure[${\rho _1} + {\rho _2} = 4$]{\label{fig:subfig:1-2b}
+    \includegraphics[width=0.48\textwidth]{1-2b.pdf}}
+  \caption{$B = 1$，$\mu  = 1$设置下的平均 AoI${\Delta _{1,1}}$，方差 ${\Delta
+        _{1,2}}$}\label{Fig1-2}
+  \vspace*{10pt}
+\end{figure}
+图\ref{Fig1-2}给出$B = 1$设定下系统负载 $\rho$对 AoI 一阶矩，AoI
+二阶矩的影响。分析图\ref{Fig1-2}可知，AoI 的一阶矩随 ${\rho_1}$的增大而逐渐降低。这时因为 ${\rho
+    _1}$较小意味着系统中缺乏源${S_1}$新生成的状态更新包，这时服务器必须等待很长一段时间才能收到源${S_1}$的一个数据包，此时较长的等待时间会使得
+AoI 的一阶矩较大。
+
+\subsection{表的说明}
+
+表\ref{Table1-1}显示了 5
+个不同数据集的聚类准确率比较结果。该算法比较了在数据空间和用深度自动编码器编码后的特征空间的两种算法在数据的训练集和测试集上的聚类效果。从表中可以看出，不论任何数据集通过
+SAE 编码后的聚类表现比直接进行聚类的表现更好，聚类准确率 ACC 有大幅度提高。这说明使用 SAE
+提取数据的潜在特征，然后在数据集的特征空间进行聚类是有利的。这也说明了这些数据中存在着较多的冗余，经过了编码后的特征表现出更加清晰可分的结构。
+\vspace{0.5em}
+\begin{table}[ht!]
+  \centering
+  \caption { 不同聚类算法的聚类准确率比较 }\label{Table1-1}
+  \begin{tabular}{cccccc}
+    \hline \multirow{2}{*}{数据集 } & \multicolumn{2}{c}{SOM} &
+    \multicolumn{2}{c}{提出的方法 }   & \multirow{2}{*}{网络结构 }                                                         \\ \cline{2-5}
+                                 & 训练集                     & 测试集      & 训练集      & 测试集      &                     \\
+    \hline  Iris                 & 88.75 \%                & 89.47 \% & 94.49 \% & 93.93 \% &
+    \text { D-100-50-10-3 }                                                                                       \\
+    Wine                         & 91.52 \%                & 90.59 \% & 96.24 \% & 95.56 \% & \text {
+                                                                                                D-100-50-10-3 }   \\
+    Isolet                       & 58.82 \%                & 57.68 \% & 66.42 \% & 64.7 \%  & \text {
+                                                                                                D-500-100-30-26 } \\
+    COIL-20                      & 68.83 \%                & 67.32 \% & 71.72 \% & 70.85 \% & \text {
+                                                                                                D-500-100-30-20 } \\
+    MNIST                        & 52.89 \%                & 52.92 \% & 71.54 \% & 70.61 \% & \text {
+                                                                                                D-500-100-30-10 } \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\subsection{公式的说明}
+
+李雅普诺夫优化的本质是李雅普诺夫漂移，假设一个长度为$Ns$的系统队列，表示为向量组$Q\left( t \right) = \left(
+  {{Q_1}\left( t \right),{Q_2}\left( t \right), \ldots ,{Q_{Ns}}\left(
+    t \right)}
+  \right)$。需要注意的是，这些队列包括实际队列和虚拟队列（它们与实际队列表现相同，但底层的物理含义与实际队列不同），此处所有队列变量都是非负的。为了度量$Q\left(
+  t \right)$的总量，定义$Q\left( t \right)$的二次李雅普诺夫函数如下：
+\begin{equation}\label{Eq1-1}
+  L\left( {Q\left( t \right)} \right) \buildrel \Delta \over =
+  \frac{1}{2}\sum\limits_{n = 1}^{Ns} {{\theta _n}{Q_n}{{\left( t \right)}^2}},
+\end{equation}
+其中，${\theta _n},n = 1,2, \ldots ,Ns$是标记不同队列重要性的权重系数，${\theta
+    _n}$必须为大于等于零的正值。通常当系统中所有队列的权重相同时，${\theta _n} =
+  1$。从上述可以得知，式\eqref{Eq1-1}中$L\left( {Q\left( t \right)}
+  \right)$是非负的，当且仅当所有队列都为零时，它的值为零。
+
+\subsection{定理、推论、命题等的说明}
+
+%定理
+\begin{theorem}\label{Theorem1-1}
+  {考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
+      \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
+      \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
+    \begin{equation}\label{Eq1-2}
+      \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
+      \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
+    \end{equation}
+    对所有的$Q\left( t \right)$都成立，从而有：
+    \begin{enumerate}
+      \item {如果$\varepsilon  \ge 0$，则所有队列${Q_n}\left( t \right)$都是速率稳定的；}
+      \item {如果$\varepsilon  > 0$，则所有队列都是强稳定的，并且有：
+              \begin{equation}\label{Eq1-3}
+                \mathop {\lim }\limits_{t \to \infty } \sup
+                \frac{1}{t}\sum\limits_{\tau  = 0}^{t - 1}
+                {\sum\limits_{n = 1}^{Ns}\mathbb{E} {\left\{ {\left|
+                      {{Q_n}\left( \tau  \right)} \right|} \right\}} }  \le
+                \frac{B}{\varepsilon }.
+              \end{equation}
+            }
+    \end{enumerate}
+  }
+\end{theorem}
+\vspace{0.5em}
+上述定理~\ref{Theorem1-1}给出了李雅普诺夫漂移界的队列稳定性条件。这个李雅普诺夫漂移的边界决定了系统中队列的稳定性。所有希望有效地保持稳定队列的算法都应该设计一种机制来实现这一界限。这一事实使得李雅普诺夫优化的框架易于识别。几乎所有利用李雅普诺夫优化的算法都可以分为两部分：第一部分努力满足上述定理的条件，从而使得队列稳定，而第二部分旨在实现一些系统目标，如吞吐量，功耗等，但这两部分并不是完全分开的，他们是由下面将要介绍的一些控制变量连接起来的。
+
+%引理
+\begin{lemma}\label{Lemma1-1}
+  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
+    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
+    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
+  \begin{equation}\label{Eq1-4}
+    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
+    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
+  \end{equation}
+\end{lemma}
+\vspace{0.5em}
+上述引理~\ref{Lemma1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
+
+%推论
+\begin{corollary}\label{Corollary1-1}
+  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
+    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
+    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
+  \begin{equation}\label{Eq1-5}
+    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
+    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
+  \end{equation}
+\end{corollary}
+\vspace{0.5em}
+上述推论~\ref{Corollary1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
+
+%定义
+\begin{definition}\label{Definition1-1}
+  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
+    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
+    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
+  \begin{equation}\label{Eq_2_3}
+    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
+    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
+  \end{equation}
+\end{definition}
+\vspace{0.5em}
+上述定义~\ref{Definition1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
+
+%命题
+\begin{proposition}\label{Proposition1-1}
+  考虑一个二次李雅普诺夫函数$L\left( {Q\left( t \right)}
+    \right)$且$\mathbb{E}\left\{ {L\left( {Q\left( 0 \right)} \right)}
+    \right\} < \infty $ ，假设此处的变量$B > 0$且$\varepsilon  \ge 0$，那么则有：
+  \begin{equation}\label{Eq_2_3}
+    \Phi \left( {Q\left( t \right)} \right) \le B - \varepsilon
+    \sum\limits_{n = 1}^{Ns} {\left| {{Q_n}\left( t \right)} \right|}.
+  \end{equation}
+\end{proposition}
+\vspace{0.5em}
+上述命题~\ref{Proposition1-1}给出了李雅普诺夫漂移界的队列稳定性条件。
+
+\subsection{算法的描述}
+在该算法中，提取特征阶段 SAE 采用逐层训练的方式对数据进行降维，在 mini-batch
+模式下使用梯度下降进行优化，误差函数采用均方误差来减少损失。在训练过程中，SAE
+首先通过第一层的编码器把原始数据编码特征，再通过解码函数把特征重构出输入数据，通过对原始数据和重构数据之间的误差进行比较，采用梯度下降对误差函数进行优化，更新本层编码器的参数，直到满足停止条件（误差足够小和到达最大迭代次数）后再依照第一层的训练过程进行下一层的训练任务。每层编码器都经过训练后训练完成。算法\ref{Algorithm1-1}详细描述了提取特征阶段的训练过程。在该算法中，提取特征阶段
+SAE 采用逐层训练的方式对数据进行降维，在 mini-batch
+模式下使用梯度下降进行优化，误差函数采用均方误差来减少损失。在训练过程中，SAE
+首先通过第一层的编码器把原始数据编码特征，再通过解码函数把特征重构出输入数据，通过对原始数据和重构数据之间的误差进行比较，采用梯度下降对误差函数进行优化，更新本层编码器的参数，直到满足停止条件（误差足够小和到达最大迭代次数）后再依照第一层的训练过程进行下一层的训练任务。每层编码器都经过训练后训练完成。算法\ref{Algorithm1-1}详细描述了提取特征阶段的训练过程。
+\vspace{10pt}
+\begin{algorithm}[htb]
+  \caption{训练堆叠自动编码器（提取特征阶段）}\label{Algorithm1-1}
+  \begin{algorithmic}[1]
+    \REQUIRE $\boldsymbol{X}=\left\{\boldsymbol{x}_1, \boldsymbol{x}_2,
+      \cdots, \boldsymbol{x}_N\right\}$, batch 的大小 $b$, SAE 层数 $L$
+    \ENSURE  $\boldsymbol{H}=\left\{\boldsymbol{h}_1, \cdots,
+      \boldsymbol{h}_N\right\}$
+    \algorithmInputOutputSeparator
+    \STATE 初始化每层堆叠自动编码器的权值$\boldsymbol{W}_D^l$和偏差$\boldsymbol{b}_D^l$
+    \STATE \algorithmicfor\ $l \leftarrow 1$ \algorithmicto\ $L$ \algorithmicdo
+    \STATE \algorithmicrepeat
+    \STATE 计算
+    $\boldsymbol{h}_i^{l-1}\left(\boldsymbol{h}_i^0=\boldsymbol{x}_i\right)$
+    编码后的特征 $\boldsymbol{h}_i^l$
+    \STATE 计算$\boldsymbol{h}_i^l$ 解码后产生的重构
+    $\tilde{\boldsymbol{h}}_i^{l-1}\left(\tilde{\boldsymbol{h}}_i^0=\tilde{\boldsymbol{x}}_i\right)$
+    \STATE 计算$\boldsymbol{h}_i^l$和
+    $\tilde{\boldsymbol{h}}_i^{l-1}\left(\tilde{\boldsymbol{h}}_i^0=\tilde{\boldsymbol{x}}_i\right)$之间的误差
+    \STATE 采用梯度下降优化更新参数$\theta^l=\left\{\boldsymbol{W}_D^l,
+      \boldsymbol{b}_D^l\right\}$
+    \STATE \algorithmicuntil\ 满足停止条件
+    \STATE \algorithmicendfor
+  \end{algorithmic}
+\end{algorithm}
+
+\section{国内外研究现状}
+
+参考文献统一采用行内数字引用，例如\cite{2004-David-Order}。
+
+主要包含以下几类参考文献：
+
+1. 图书\cite{2004-David-Order}
+
+2. 期刊论文\cite{2022-Jiao-TVT,2022-Guo-SP}
+
+3. 会议论文\cite{2015-Pappas-ICC}
+
+4. 学位论文\cite{2018-BUT}
+
+其余请大家根据需要自行补充
+
+\section{本文研究内容}
+
+本文主要的研究内容如下：
+
+（1）……
+
+（2）
+
+（3）
+
+\section{论文结构安排}
+
+本文从室内位置服务研究背景和无线定位算法研究现状出发，重点针对基于 Wi-Fi 的室内定位算法开展了深入的学习研究。论文结构安排如下：
+
+第 1 章
+绪论。首先介绍了基于位置服务中室内定位技术的研究背景和意义，然后简要概述了基于位置服务的体系结构、定位算法研究现状，最后阐述了本论文主要工作和结构安排。
+
+\chapter{输入标题}
+
+第 2 章，第 3 章，……，结论的写法这是论文作者的研究内容，不能将他人研究成果不加区分地掺和进来。已经在引言的文献综述部分讲过的内容，这里不需要再重复。
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{本章小结}
+具体内容 XXX
+
+\chapter{输入标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{本章小结}
+具体内容 XXX
+
+\chapter{输入标题}
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{本章小结}
+具体内容 XXX
+
+\chapter{输入标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{一级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\subsection{二级标题}
+
+具体内容 XXX
+
+\section{本章小结}
+具体内容 XXX
+
+\chapter*{结\quad 论}
+
+学位论文的结论作为论文正文的最后一章单独排写，但不加章标题序号。
+结论应是作者在学位论文研究过程中所取得的创新性成果的概要总结，不能与摘要混为一谈。
+学位论文结论应包括论文的主要结果和创新点、研究展望两部分，在结论中应概括论文的核心观点，明确、客观地指出本研究内容的创新性成果（含新见解、新观点、方法创新、技术创新、理论创新），并指出今后进一步在本研究方向进行研究工作的展望与设想。
+对所取得的创新性成果应注意从定性和定量两方面给出科学、准确的评价，分（1）、（2）、（3）…条列出，宜用“提出了”、“建立了”等词叙述。
+结论是对论文主要研究结果、论点的提炼与概括，应准确、简明，完整，有条理，使人看后就能全面了解论文的意义、目的和工作内容。主要阐述自己的创造性工作及所取得的研究成果在本学术领域中的地位、作用和意义。同时，要严格区分自己取得的成果与导师及他人的科研工作成果。
+在评价自己的研究工作成果时，要实事求是，除非有足够的证据表明自己的研究是“首次”的，“领先”的，“填补空白”的，否则应避免使用这些或类似词语。
+
+%-------------------------------------------------------------------------
+% 致谢
+%-------------------------------------------------------------------------
+\chapter*{致\quad 谢}
+衷心感谢导师 XXX 教授对本人的精心指导。他的言传身教将使我终生受益。
+
+感谢 XXX 教授，以及实验室全体老师和同窗们的热情帮助和支持！
+
+本课题承蒙 XXXX 基金资助，特此致谢。
+
+%-------------------------------------------------------------------------
+% 附录
+%-------------------------------------------------------------------------
+\appendix
+\chapter{格式说明}
+
+附录是与论文内容密切相关、但编入正文又影响整篇论文编排的条理和逻辑性的一些资料，如某些重要的数据表格、计算程序、统计表等，是论文主体的补充内容，可根据需要设置。
+附录的格式与正文相同，并依顺序用大写字母“A，B，C，……”或汉字“一，
+二，三，……”编序号，如“附录 A，附录 B，附录 C，……”或“附录一，附录二，附录三，……”。只有一个附录时也要编序号，即附录
+A。每个附录应有标题。附录序号与附录标题之间空一个字符，例如：“附录 A
+甘肃省 2018 年度人口统计数据”。
+附录中的图、表、数学表达式、参考文献等另行编序号，与正文分开，一律用阿拉伯数字编码，但在数码前冠以附录的序号，例如“图 A-1”，“表
+B-2”，“式（C-3）”等。
+
+%-------------------------------------------------------------------------
+% 参考文献
+%-------------------------------------------------------------------------
+\makeBibliography{references}
+
+%-------------------------------------------------------------------------
+% 个人简历、在学期间研究成果
+%-------------------------------------------------------------------------
+\chapter*{个人简历、在学期间发表的学术论文及研究成果}
+\begin{PublicationInfo}
+  \publicationSectionFirst{1. 个人简历}
+  \begin{PublicationList}
+    \item XXXX 年 XX 月 XX 日出生于 XXXX。
+    \item XXXX 年 XX 月——XXXX 年 XX 月，在 XX 大学 XX 学院（系）XX 专业本科毕业并获得 XX 学学士学位。
+    \item XXXX 年 XX 月——至今，在 XX 大学 XX 学院（系）XX 学科攻读 XX 学硕士学位。
+  \end{PublicationList}
+  %注：个人简历包括出生年月日、获得学士、硕士学位的学校、时间等，格式同正文论文段落格式。
+
+  \publicationSection{2. 在学期间发表的学术论文}
+  \begin{PublicationList}
+    \item XXX, XXX. Static Oxidation Model of Al-Mg/C Dissipation Thermal Protection
+    Materials[J]. Rare Metal Materials and Engineering, 2010, 39(1):520–524. （SCI
+    收录）
+    \item XXX, XXX. 精密超声振动切削单晶铜的计算机仿真研究 [J]. 系统仿真学报，2007, 19(4):738–741, 753.
+    \item XXX, XXX. 局部多孔质气体静压轴向轴承静态特性的数值求解 [J]. 摩擦学学报，2007(1):68–72.
+    \item XXX, XXX. 硬脆光学晶体材料超精密切削理论研究综述 [J]. 机械工程学报，2003, 39(8):15–22.
+  \end{PublicationList}
+  \publicationSection{3. 在学期间申请的软件著作权及专利}
+  \begin{PublicationList}
+    \item XXX, XXX. 基于大数据的智慧商城微信小程序软件 V1.0. 登记号：XXXX（软件著作权，已登记）
+    \item XXX, XXX. 一种基于物联网的温控机构。申请号：XXXXXX（实用新型，已授权）
+  \end{PublicationList}
+  \publicationSection{4. 在学期间主持和参与的科研项目}
+  \begin{PublicationList}
+    \item  2022 年度甘肃省教育厅优秀研究生“创新之星”项目：基于信息新鲜度的多接入传感网络调度策略研究，项目编号：XXXX。（主持）
+    \item  国家自然科学基金项目：面向 B5G 的毫米波大规模 MIMO 低空无人机异构网络信道模型及其回程应用，项目编号：XXXX,
+    执行期限：2019/01-2022/12。（参与）
+  \end{PublicationList}
+\end{PublicationInfo}
+\end{document}
