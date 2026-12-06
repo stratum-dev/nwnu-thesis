@@ -119,6 +119,9 @@ pdfmake.bat
 % 附录编号：ABC / jiaYiBing（甲乙丙）/ yiErSan（一二三）
 \thesisAppendixNumbering{ABC}
 
+% 盲审模式：true 时隐藏索引信息、作者信息块、封面 logo、声明页、致谢与成果页
+\thesisAnoymous{false}
+
 % 封面右上/左上信息
 \thesisIndex{
   classificationNumber = {TP391.4}, % 分类号
@@ -132,6 +135,11 @@ pdfmake.bat
 ```
 
 `\thesisDate` 会自动生成中文日期（如“二〇二七年五月”）和英文日期（如“May 2027”）。
+
+`\thesisAnoymous{true}` 启用盲审模式：隐藏封面索引信息、中文封面作者信息块、
+英文内封中的学校名称、作者与导师信息，页眉中的学校名称替换为“硕士学位论文”
+（博士为“博士学位论文”），移除封面 logo、原创性声明与版权授权书、致谢、
+个人简历与成果页，并清空 PDF 元数据中的作者信息。
 
 ### 5.2 专硕 / 学硕信息块（二选一）
 

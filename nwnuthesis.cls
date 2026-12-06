@@ -348,7 +348,20 @@
   \hb@xt@\hsize{\hfil\box\@tempboxa\hfil}%
   \fi
   \vskip\belowcaptionskip}
-\captiondelim{~~~~} % longtable 表头分隔符
+\captiondelim{~~~~} % 题注分隔符
+% longtable 题注与普通表格保持一致：五号字、无冒号、居中
+\setlength{\LTcapwidth}{\textwidth}
+\def\LT@makecaption#1#2#3{%
+  \LT@mcol\LT@cols c{\hbox to\z@{\hss\parbox[t]\LTcapwidth{%
+    \reset@font\FontSizeFive
+    \sbox\@tempboxa{#1{#2~~}#3}%
+    \ifdim\wd\@tempboxa>\hsize
+      #1{#2~~}#3\par
+    \else
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+    \fi
+    \endgraf\vskip\baselineskip}%
+  \hss}}}
 
 % 浮动体与题注间距
 \renewcommand\arraystretch{1.5}
@@ -468,6 +481,10 @@
 %===========================================================================
 % 8. 页眉、页脚与 matter 命令
 %===========================================================================
+% 页眉中的学校信息：盲审模式下替换为通用名称
+\def\nwnu@anonymousheader{硕士学位论文}
+\newcommand{\nwnu@runningheader}{%
+  \ifnwnu@anonymous\nwnu@anonymousheader\else\nwnu@thesisHeader\fi}
 % 章首页
 \fancypagestyle{plain}{%
   \fancyhf{}
@@ -480,7 +497,7 @@
 \fancypagestyle{ChineseAbstractPage}{%
   \fancyhf{}
   \fancyhead[CO]{\zihao{5}\songti 摘\qquad 要}
-  \fancyhead[CE]{\FontSizeFive\songti\nwnu@thesisHeader}
+  \fancyhead[CE]{\FontSizeFive\songti\nwnu@runningheader}
   \fancyfoot[C]{\FontSizeFive\thepage}
   \setcounter{page}{1}%
   \renewcommand{\headrulewidth}{0.75pt}%
@@ -490,7 +507,7 @@
 \fancypagestyle{EnglishAbstractPage}{%
   \fancyhf{}
   \fancyhead[CO]{\zihao{5}\songti\bf Abstract}
-  \fancyhead[CE]{\FontSizeFive\songti\nwnu@thesisHeader}
+  \fancyhead[CE]{\FontSizeFive\songti\nwnu@runningheader}
   \fancyfoot[C]{\FontSizeFive\thepage}
   \renewcommand{\headrulewidth}{0.75pt}%
   \renewcommand{\footrulewidth}{0pt}}
@@ -500,7 +517,7 @@
   \fancyhf{}
   \fancyhead[CO]{\FontSizeFive\songti\leftmark}
   \fancyfoot[C]{\FontSizeFive\thepage}
-  \fancyhead[CE]{\FontSizeFive\songti\nwnu@thesisHeader}
+  \fancyhead[CE]{\FontSizeFive\songti\nwnu@runningheader}
   \renewcommand{\headrulewidth}{0.75pt}%
   \renewcommand{\footrulewidth}{0pt}}
 
@@ -508,7 +525,7 @@
 \fancypagestyle{MainMatterPage}{%
   \fancyhead[CO]{\FontSizeFive\songti\leftmark}
   \fancyfoot[C]{\SongFont\FontSizeFive ~\thepage~}
-  \fancyhead[CE]{\FontSizeFive\songti\nwnu@thesisHeader}
+  \fancyhead[CE]{\FontSizeFive\songti\nwnu@runningheader}
   \fancyfoot[C]{\SongFont\FontSizeFive ~\thepage~}
   \renewcommand\headrulewidth{0.75pt}}
 
@@ -657,6 +674,29 @@
 % 13. 封面、原创性声明、版权授权书
 %===========================================================================
 % 论文信息接口
+% 盲审模式开关：\thesisAnoymous{true} 启用，\thesisAnoymous{false} 关闭
+\newif\ifnwnu@anonymous
+\nwnu@anonymousfalse
+\newcommand{\thesisAnoymous}[1]{%
+  \def\nwnu@anonymous@value{#1}%
+  \def\nwnu@anonymous@true{true}%
+  \ifx\nwnu@anonymous@value\nwnu@anonymous@true
+    \nwnu@anonymoustrue
+  \else
+    \def\nwnu@anonymous@false{false}%
+    \ifx\nwnu@anonymous@value\nwnu@anonymous@false
+      \nwnu@anonymousfalse
+    \else
+      \PackageError{nwnuthesis}%
+        {Invalid value `#1' for \string\thesisAnoymous}%
+        {Use true or false.}%
+    \fi
+  \fi}
+\let\thesisAnonymous\thesisAnoymous % 兼容正确拼写
+% 盲审模式下跳过指定文件（如致谢、成果页）
+\newcommand{\inputIfNotAnonymous}[1]{%
+  \ifnwnu@anonymous\else\input{#1}\fi}
+
 % 论文题目：\title{中文题目}{英文题目}
 \def\title#1#2{%
   \def\nwnu@chineseTitle{#1}%
@@ -720,10 +760,12 @@
   \fi}
 \newcommand{\nwnu@degree@master}{%
   \degreeHeading{硕~士~学~位~论~文}%
-  \thesisHeader{西北师范大学硕士学位论文}}
+  \thesisHeader{西北师范大学硕士学位论文}%
+  \def\nwnu@anonymousheader{硕士学位论文}}
 \newcommand{\nwnu@degree@doctor}{%
   \degreeHeading{博~士~学~位~论~文}%
-  \thesisHeader{西北师范大学博士学位论文}}
+  \thesisHeader{西北师范大学博士学位论文}%
+  \def\nwnu@anonymousheader{博士学位论文}}
 
 % 固定封面字段
 \thesisDegreeType{master}
@@ -880,8 +922,9 @@
 \def\makeCover{%
   \hypersetup{
     pdftitle    = {\nwnu@chineseTitle},
-    pdfauthor   = {\nwnu@authorName},
-    pdfsubject  = {\nwnu@thesisHeader（\ifnwnu@academicdegree 学术学位\else 专业学位\fi）},
+    pdfauthor   = {\ifnwnu@anonymous\else\nwnu@authorName\fi},
+    pdfsubject  = {\ifnwnu@anonymous 学位论文\else
+      \nwnu@thesisHeader（\ifnwnu@academicdegree 学术学位\else 专业学位\fi）\fi},
     pdfcreator  = {nwnuthesis.cls},
     pdfproducer = {XeLaTeX}
   }%
@@ -891,28 +934,32 @@
   \begin{titlepage}
     \begin{center}
 
-      \setlength{\coverTitleWidth}{1.6cm}
-      {
-        \begin{spacing}{2.1}
-          \begin{tabular}{@{}p{2.2cm}c@{\hspace{.5cm}}clc}
+      \ifnwnu@anonymous
+        \vspace*{1.2cm}
+      \else
+        \setlength{\coverTitleWidth}{1.6cm}
+        {
+          \begin{spacing}{2.1}
+            \begin{tabular}{@{}p{2.2cm}c@{\hspace{.5cm}}clc}
 
-            \FontSizeFour\FangSongFont{~~分~类~号}&\underline{\makebox[\coverTitleWidth][c]{\nwnu@classificationNumber}}&\qquad
-            \qquad \qquad \qquad \qquad \qquad \qquad &
-            \FontSizeFour\FangSongFont{密~级}&  \underline{\makebox[\coverTitleWidth][c]{\nwnu@confidentialityLevel}}\\
-            \FontSizeFour\FangSongFont{~~U~~D~~C}&
-            \underline{\makebox[\coverTitleWidth][c]{\nwnu@udcNumber}}&\qquad
-            \qquad \qquad \qquad \qquad \qquad \qquad &
-            \FontSizeFour\FangSongFont{编~号}&
-            \underline{\makebox[\coverTitleWidth][c]{\FontSizeFour\FangSongFont\nwnu@documentNumber}} \\
-          \end{tabular}
-        \end{spacing}
-      }
-      % 西北师范大学 logo
-      \begin{figure}[h]
-        \centering
-        \vspace*{0.6cm}
-        \includegraphics[width=0.4\textwidth]{assets/logo}
-      \end{figure}
+              \FontSizeFour\FangSongFont{~~分~类~号}&\underline{\makebox[\coverTitleWidth][c]{\nwnu@classificationNumber}}&\qquad
+              \qquad \qquad \qquad \qquad \qquad \qquad &
+              \FontSizeFour\FangSongFont{密~级}&  \underline{\makebox[\coverTitleWidth][c]{\nwnu@confidentialityLevel}}\\
+              \FontSizeFour\FangSongFont{~~U~~D~~C}&
+              \underline{\makebox[\coverTitleWidth][c]{\nwnu@udcNumber}}&\qquad
+              \qquad \qquad \qquad \qquad \qquad \qquad &
+              \FontSizeFour\FangSongFont{编~号}&
+              \underline{\makebox[\coverTitleWidth][c]{\FontSizeFour\FangSongFont\nwnu@documentNumber}} \\
+            \end{tabular}
+          \end{spacing}
+        }
+        % 西北师范大学 logo
+        \begin{figure}[h]
+          \centering
+          \vspace*{0.6cm}
+          \includegraphics[width=0.4\textwidth]{assets/logo}
+        \end{figure}
+      \fi
       % 硕士学位论文
       \vspace*{0.3cm}
       {\SongFont\FontSizeTwo\nwnu@degreeHeading}\\
@@ -930,39 +977,44 @@
       \end{center}
 
       \vspace{\baselineskip}
-      \setlength{\coverTitleWidth}{6.0cm}
-      \setlength{\coverTitleAWidth}{5.0cm}
-      \setlength{\coverTitleBWidth}{5.68cm}
-      \setlength{\coverTitleCWidth}{5.9cm}
-      {
-        % 毕业生信息
-        \begin{spacing}{2.0}
-          \FontSizeFour\SongFont {研~~~~究~~~~生~~~~姓~~~~名：}
-          \FontSizeFour\SongFont\underline{\makebox[\coverTitleWidth][c]{\nwnu@authorName}} \\
-          \FontSizeFour\SongFont{指导教师姓名、职称：}
-          \FontSizeFour\SongFont\underline{\makebox[\coverTitleWidth][c]{\nwnu@supervisorName}} \\
-          \ifnwnu@academicdegree
-            \FontSizeFour\SongFont{一~级~学~科、专~业~名~称：}
-            \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@disciplineAndMajor}} \\
-            \FontSizeFour\SongFont{研~~~~~~~究~~~~~~~方~~~~~~~向：}
-            \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@researchDirection}} \\
-          \else
-            \FontSizeFour\SongFont{实践指导教师姓名、职称：}
-            \FontSizeFour\SongFont\underline{\makebox[\coverTitleAWidth][l]{\quad~\nwnu@practiceSupervisorName}} \\
-            \FontSizeFour\SongFont {专~~~业~~~学~~~位~~~类~~~别：}
-            \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@degreeCategory}} \\
-            \FontSizeFour\SongFont {专~~~业~~~学~~~位~~~领~~~域：}
-            \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@degreeField}} \\
-          \fi
-          \FontSizeFour\SongFont{专~~~~~~~项~~~~~~~计~~~~~~~划：}
-          \FontSizeFour\SongFont\underline{\makebox[\coverTitleCWidth][l]{\qquad\nwnu@specialProgram}}\\
-          \vspace{2.0\baselineskip}
+      \ifnwnu@anonymous
+        \vspace*{2.5\baselineskip}
+        {\FontSizeThree\HeiFont{\nwnu@dateChinese}}
+      \else
+        \setlength{\coverTitleWidth}{6.0cm}
+        \setlength{\coverTitleAWidth}{5.0cm}
+        \setlength{\coverTitleBWidth}{5.68cm}
+        \setlength{\coverTitleCWidth}{5.9cm}
+        {
+          % 毕业生信息
+          \begin{spacing}{2.0}
+            \FontSizeFour\SongFont {研~~~~究~~~~生~~~~姓~~~~名：}
+            \FontSizeFour\SongFont\underline{\makebox[\coverTitleWidth][c]{\nwnu@authorName}} \\
+            \FontSizeFour\SongFont{指导教师姓名、职称：}
+            \FontSizeFour\SongFont\underline{\makebox[\coverTitleWidth][c]{\nwnu@supervisorName}} \\
+            \ifnwnu@academicdegree
+              \FontSizeFour\SongFont{一~级~学~科、专~业~名~称：}
+              \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@disciplineAndMajor}} \\
+              \FontSizeFour\SongFont{研~~~~~~~究~~~~~~~方~~~~~~~向：}
+              \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@researchDirection}} \\
+            \else
+              \FontSizeFour\SongFont{实践指导教师姓名、职称：}
+              \FontSizeFour\SongFont\underline{\makebox[\coverTitleAWidth][l]{\quad~\nwnu@practiceSupervisorName}} \\
+              \FontSizeFour\SongFont {专~~~业~~~学~~~位~~~类~~~别：}
+              \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@degreeCategory}} \\
+              \FontSizeFour\SongFont {专~~~业~~~学~~~位~~~领~~~域：}
+              \FontSizeFour\SongFont\underline{\makebox[\coverTitleBWidth][c]{\nwnu@degreeField}} \\
+            \fi
+            \FontSizeFour\SongFont{专~~~~~~~项~~~~~~~计~~~~~~~划：}
+            \FontSizeFour\SongFont\underline{\makebox[\coverTitleCWidth][l]{\qquad\nwnu@specialProgram}}\\
+            \vspace{2.0\baselineskip}
 
-          \FontSizeThree\HeiFont{\makebox[\coverTitleWidth][l]{~~~~~~~~~~\nwnu@dateChinese}}
-          \\
+            \FontSizeThree\HeiFont{\makebox[\coverTitleWidth][l]{~~~~~~~~~~\nwnu@dateChinese}}
+            \\
 
-        \end{spacing}
-      }
+          \end{spacing}
+        }
+      \fi
     \end{center}
 
     % 英文内封
@@ -979,16 +1031,23 @@
       \begin{spacing}{2.0}
         \vspace*{1.85\baselineskip}
         \FontSizeFour
-        A Thesis Submitted to\\
-        Northwest Normal University\\
+        \ifnwnu@anonymous
+          A Thesis Submitted\\
+        \else
+          A Thesis Submitted to\\
+          Northwest Normal University\\
+        \fi
         in partial fulfillment of the requirement\\
         for the degree of\\
-        \nwnu@degreeNameEnglish\\
-        by\\
-        \nwnu@authorNameEnglish \\
-        Supervisor: \nwnu@supervisorNameEnglish
-        \ifnwnu@academicdegree\else
-          \\Supervisor for Practice Guiding: \nwnu@practiceSupervisorNameEnglish
+        \nwnu@degreeNameEnglish
+        \ifnwnu@anonymous\else
+          \\
+          by\\
+          \nwnu@authorNameEnglish \\
+          Supervisor: \nwnu@supervisorNameEnglish
+          \ifnwnu@academicdegree\else
+            \\Supervisor for Practice Guiding: \nwnu@practiceSupervisorNameEnglish
+          \fi
         \fi
 
         \vspace*{3\baselineskip}
@@ -999,6 +1058,7 @@
 
   \end{titlepage}
 
+  \ifnwnu@anonymous\else
   % 学位论文原创性声明
   \clearpage
   \thispagestyle{empty}
@@ -1047,6 +1107,7 @@
       \nwnu@signatureDateLabel\hspace{0.5em}\nwnu@signatureDate
     \end{tabular}
   \end{flushright}
+  \fi
 
   \clearpage
   \thispagestyle{empty}%
