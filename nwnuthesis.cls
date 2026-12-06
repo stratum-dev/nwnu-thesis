@@ -231,7 +231,7 @@
 %===========================================================================
 % 5. 章、节标题格式
 %===========================================================================
-\setcounter{secnumdepth}{4}
+\setcounter{secnumdepth}{2} % 编号到 subsection，subsubsection 及以下不编号
 \setlength{\parindent}{2em}
 \renewcommand{\chaptername}{\chapterPrefix\arabic{chapter}\chapterSuffix}
 
@@ -245,8 +245,20 @@
 \titlespacing{\section}{0pt}{20pt}{8pt}
 \titleformat{\subsection}{\FontSizeFour\HeiFont}{\thesubsection}{1em}{}
 \titlespacing{\subsection}{0pt}{20pt}{8pt}
-\titleformat{\subsubsection}{\FontSizeSmallFour\HeiFont}{\thesubsubsection}{0.5em}{}
+% 三级及以下标题（subsubsection / paragraph / subparagraph）：
+% 不编号、不编入目录，统一为小四号黑体加粗
+\titleformat{\subsubsection}{\FontSizeSmallFour\HeiFont\bfseries}{}{0pt}{}
 \titlespacing{\subsubsection}{0pt}{6pt}{6pt}
+% 段落小标题：与正文同行，沿用正文首行缩进
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\parindent}%
+  {3.25ex \@plus1ex \@minus.2ex}%
+  {-1em}%
+  {\normalfont\FontSizeSmallFour\HeiFont\bfseries}}
+% 小段标题：与正文同行，沿用正文首行缩进
+\renewcommand\subparagraph{\@startsection{subparagraph}{5}{\parindent}%
+  {3.25ex \@plus1ex \@minus.2ex}%
+  {-1em}%
+  {\normalfont\FontSizeSmallFour\HeiFont\bfseries}}
 
 % 两字章标题自动在中间插入 \quad
 \ExplSyntaxOn
@@ -340,6 +352,10 @@
 
 % 浮动体与题注间距
 \renewcommand\arraystretch{1.5}
+% 三线表线宽：顶线、底线加粗，中间栏目线用细线
+\setlength{\heavyrulewidth}{1.5pt}   % \toprule / \bottomrule
+\setlength{\lightrulewidth}{0.75pt}  % \midrule
+\setlength{\cmidrulewidth}{0.5pt}    % \cmidrule（多级表头辅助横线）
 % 图、表等浮动体与上下文的间距：至少 0.5 个字符
 % 正文为 12pt，故 0.5 个字符 = 6pt；minus 0pt 保证不被压缩到下限以下
 \setlength{\intextsep}{6pt plus 3pt minus 0pt}     % [h] 浮动体与上下文
@@ -641,8 +657,12 @@
 % 13. 封面、原创性声明、版权授权书
 %===========================================================================
 % 论文信息接口
-\def\chineseTitle#1{\def\nwnu@chineseTitle{#1}}\def\nwnu@chineseTitle{}
-\def\englishTitle#1{\def\nwnu@englishTitle{#1}}\def\nwnu@englishTitle{}
+% 论文题目：\title{中文题目}{英文题目}
+\def\title#1#2{%
+  \def\nwnu@chineseTitle{#1}%
+  \def\nwnu@englishTitle{#2}}
+\def\nwnu@chineseTitle{}
+\def\nwnu@englishTitle{}
 \def\degreeField#1{\def\nwnu@degreeField{#1}}\def\nwnu@degreeField{}
 \def\macroSubject#1{\def\nwnu@macroSubject{#1}}\def\nwnu@macroSubject{}
 \def\macroSubjectTitle#1{\def\nwnu@macroSubjectTitle{#1}}\def\nwnu@macroSubjectTitle{}

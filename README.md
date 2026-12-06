@@ -127,8 +127,7 @@ pdfmake.bat
   documentNumber       = 10736,     % 编号
 }
 
-\chineseTitle{面向边缘智能的分布式图神经网络通信高效推理方法研究}
-\englishTitle{Communication-Efficient Distributed Graph Neural Network Inference for Edge Intelligence}
+\title{面向边缘智能的分布式图神经网络通信高效推理方法研究}{Communication-Efficient Distributed Graph Neural Network Inference for Edge Intelligence}
 \thesisDate{2027-05-30}             % 封面日期（yyyy-mm-dd）
 ```
 
@@ -265,6 +264,8 @@ pdfmake.bat
 ### 6.4 表格
 
 模板已加载 `booktabs`、`multirow`、`multicolumn`、`tabularx`、`longtable`。
+三线表线宽已统一设置：顶线、底线为 1.5pt，表头下方的中间线为 0.75pt，
+多级表头的辅助横线（`\cmidrule`）为 0.5pt，无需在正文中单独调整。
 
 三线表：
 
@@ -464,15 +465,16 @@ latexmk -xelatex main.tex
 
 ### Q2：引用显示为 `[?]` 或“文献未定义”
 
-说明 `bibtex` 尚未运行或需要再编译一次。使用 `latexmk` 会自动处理；手动编译请依次执行：
+通常是因为只运行了一次 `xelatex`，`bibtex` 和后续交叉引用解析尚未完成。
+请使用仓库自带的构建方式（`latexmkrc` 会自动多轮编译并调用 `bibtex`）：
 
 ```bash
-xelatex main.tex
-bibtex main
-xelatex main.tex
-xelatex main.tex
+latexmk -xelatex main.tex
+# 或
+make
 ```
 
+不要只执行一次 `xelatex main.tex`；这样不会生成 `.bbl`，引用会显示为 `[?]`。
 同时检查 `\cite{}` 中的键与 `references.bib` 是否一致。
 
 ### Q3：出现 “Citation multiply defined” 警告
